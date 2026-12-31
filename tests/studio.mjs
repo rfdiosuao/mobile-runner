@@ -5472,3 +5472,51 @@ test("Studio language falls back to English, persists and leaves device names al
   picker.onchange();
   assert.equal(next.document.getElementById("emptyTitle").textContent, "Set up your first device");
 });
+
+test("Chinese diagnostics preserve arguments and leave unknown native output untouched", async () => {
+  const ui = await studio(0, () => Response.json({}), {}, [], { stored: { language: "zh-CN" } });
+  const label = "Setup $& <Save>  设备";
+  assert.equal(ui.uiError("element not found: " + label), "找不到元素：" + label);
+  assert.equal(ui.uiError("Android boot timed out after 30s"), "安卓启动超时，已等待 30 秒");
+  assert.equal(ui.uiError("Device \"Setup\" does not accept .ipa uploads"), "设备 \"Setup\" 不接受 .ipa 上传");
+  assert.equal(ui.uiError("emulator: device offline"), "emulator: 设备离线");
+  assert.equal(ui.uiError("native: C:\\Demo\\X.exe [0x1234]"), "native: C:\\Demo\\X.exe [0x1234]");
+  for (const [source, translated] of Object.entries({ ...ui.studioZhCN, ...ui.diagnosticsZhCN })) {
+    const slots = (s) => s.match(/\{(?:n|total|label|family)?\}/g)?.sort() || [];
+    assert.deepEqual(slots(source), slots(translated), source);
+    assert.ok(translated.trim(), source);
+  }
+  const picker = ui.document.getElementById("language");
+  picker.value = "en";
+  picker.onchange();
+  assert.equal(ui.uiError("device offline"), "device offline");
+});
+
+test("Chinese commands, validation and live card actions keep English protocol values", async () => {
+  const ui = await studio(0, () => Response.json({}), {}, oneAndroid(), {
+    stored: { language: "zh-CN", names: { "avd:Pixel_9": "Setup" } },
+  });
+  const $ = ui.document.getElementById;
+  const card = ui.cards.get("pixel-1");
+  assert.equal(card.el[".card-name"].textContent, "Setup");
+  const actions = ui.paletteSections("设备日志").flatMap((section) => section.items);
+  assert.ok(actions.some((item) => item.label === "设备日志"));
+  assert.ok(ui.paletteSections("新建设备").flatMap((section) => section.items).some((item) => item.key === "new-device"));
+  $("matrixBtn").onclick();
+  let focused = false;
+  $("matrixAndroidId").focus = () => { focused = true; };
+  $("matrixAndroidId").value = "";
+  await $("matrixForm").onsubmit(submit);
+  assert.equal($("matrixStatus").textContent, "请输入安卓包名。");
+  assert.equal(focused, true);
+  $("matrixAndroidId").value = "app.example";
+  $("matrixTap").value = "Setup";
+  await $("copyScenario").onclick();
+  const scenario = JSON.parse(ui.clipboard.text)[0];
+  assert.equal(scenario.name, "run_matrix");
+  assert.equal(scenario.arguments.steps.at(-1).arguments.label, "Setup");
+  $("language").value = "en";
+  $("language").onchange();
+  assert.equal($("matrixTap").value, "Setup");
+  assert.ok(card.actions.some((a) => a.button.title === "Device logs"));
+});

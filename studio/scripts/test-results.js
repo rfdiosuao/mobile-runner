@@ -27,7 +27,7 @@ function scopeWord(run, only) {
     return engine === "Android" ? "Android" : /vphone|x86sim|isim|ios|simulator/i.test(engine) ? "iPhone" : "";
   }));
   if (kinds.size === 1 && !kinds.has("")) return [...kinds][0];
-  return only.length === 1 ? nameOf(run, only[0]) : only.length + " devices";
+  return only.length === 1 ? nameOf(run, only[0]) : only.length + tr(" devices");
 }
 function renderStepGrid(run) {
   const wrap = $("matrixGrid");
@@ -45,13 +45,13 @@ function renderStepGrid(run) {
   table.style.setProperty("--devs", String(order.length));
   const caption = document.createElement("caption");
   caption.className = "sr-only";
-  caption.textContent = "Steps by device";
+  caption.textContent = tr("Steps by device");
   const head = document.createElement("thead");
   const headRow = document.createElement("tr");
   const corner = document.createElement("th");
   corner.className = "sg-corner";
   corner.setAttribute("scope", "col");
-  corner.textContent = "Step";
+  corner.textContent = tr("Step");
   headRow.append(corner);
   for (const target of order) {
     const row = byTarget.get(target);
@@ -65,7 +65,7 @@ function renderStepGrid(run) {
     // the device name is in the tooltip.
     b.textContent = target;
     b.setAttribute("dir", "auto");
-    b.title = name + (name === target ? "" : " · " + target) + " · " + (row.ok ? "passed" : "failed") + ". Show its result.";
+    b.title = name + (name === target ? "" : " · " + target) + " · " + (row.ok ? tr("passed") : tr("failed")) + tr(". Show its result.");
     b.onclick = () => revealResult(target);
     th.append(b);
     headRow.append(th);
@@ -73,10 +73,10 @@ function renderStepGrid(run) {
   head.append(headRow);
   const body = document.createElement("tbody");
   run.args.steps.forEach((step, i) => {
-    const tr = document.createElement("tr");
+    const stepRow = document.createElement("tr");
     const th = document.createElement("th");
     th.setAttribute("scope", "row");
-    th.title = "Step " + (i + 1) + " · " + step.name;
+    th.title = tr("Step ") + (i + 1) + " · " + step.name;
     const num = document.createElement("span");
     num.className = "sg-num";
     num.textContent = String(i + 1);
@@ -85,29 +85,29 @@ function renderStepGrid(run) {
     // R2-14: a step that runs on some devices only names them ("Launch app · Android").
     const scope = step.only && order.some((t) => !step.only.includes(t)) ? scopeWord(run, step.only) : "";
     label.textContent = stepLabel(run, i, step.name, "todo") + (scope ? " · " + scope : "");
-    if (scope) th.title += " · runs on " + scope;
+    if (scope) th.title += tr(" · runs on ") + scope;
     label.setAttribute("dir", "auto");
     th.append(num, label);
-    tr.append(th);
+    stepRow.append(th);
     for (const target of order) {
       const cell = stepCell(run, byTarget.get(target), i);
       const td = document.createElement("td");
       td.className = "sg-cell " + cell.state;
-      td.title = nameOf(run, target) + " · " + CELL_WORDS[cell.state] + (cell.time ? " · " + cell.time : "");
+      td.title = nameOf(run, target) + " · " + tr(CELL_WORDS[cell.state]) + (cell.time ? " · " + cell.time : "");
       const ico = document.createElement("span");
       ico.className = "sg-ico";
       ico.setAttribute("aria-hidden", "true");
       ico.innerHTML = cell.state === "ok" ? ICONS.check : cell.state === "fail" ? ICONS.close : cell.state === "skip" ? ICONS.dash : "";
       const words = document.createElement("span");
       words.className = "sr-only";
-      words.textContent = CELL_WORDS[cell.state];
+      words.textContent = tr(CELL_WORDS[cell.state]);
       const time = document.createElement("span");
       time.className = "sg-time";
       time.textContent = cell.time;
       td.append(ico, words, time);
-      tr.append(td);
+      stepRow.append(td);
     }
-    body.append(tr);
+    body.append(stepRow);
   });
   table.append(caption, head, body);
   wrap.append(table);
@@ -117,7 +117,7 @@ function renderResult(run) {
   const res = run.res;
   const passed = res.results.filter((r) => r.ok).length;
   const total = res.results.length;
-  const summary = passed + " of " + total + (total === 1 ? " device" : " devices") + " passed · " + elapsedText(run.elapsed);
+  const summary = passed + tr(" of ") + total + (total === 1 ? tr(" device") : tr(" devices")) + tr(" passed · ") + elapsedText(run.elapsed);
   const list = $("matrixRows");
   list.replaceChildren();
   runSteps.clear();
@@ -131,20 +131,20 @@ function renderResult(run) {
     const head = document.createElement("summary");
     const target = document.createElement("strong");
     target.className = row.ok ? "test-passed" : "test-failed";
-    target.textContent = (row.ok ? "Passed · " : "Failed · ") + name;
+    target.textContent = (row.ok ? tr("Passed · ") : tr("Failed · ")) + name;
     // R2-04: the device's own step count, and its total time said as such
     // (the tool name is in Details and the step's tooltip).
     const info = document.createElement("span");
     const failedAt = row.failed_step ? failedAtText(run, row.target, row.failed_step) : "";
     info.textContent = [
-      row.ok ? row.completed + (row.completed === 1 ? " step" : " steps") :
+      row.ok ? row.completed + (row.completed === 1 ? tr(" step") : tr(" steps")) :
         failedAt ? failedAt.charAt(0).toUpperCase() + failedAt.slice(1) : "",
-      row.phase === "admission" ? "Not started" : "",
-      Number.isFinite(row.boot_ms) ? "boot " + duration(row.boot_ms) : "",
-      Number.isFinite(row.duration_ms) ? "ran " + duration(row.duration_ms) : "",
-      Number.isFinite(row.stop_ms) ? "stop " + duration(row.stop_ms) : "",
+      row.phase === "admission" ? tr("Not started") : "",
+      Number.isFinite(row.boot_ms) ? tr("boot ") + duration(row.boot_ms) : "",
+      Number.isFinite(row.duration_ms) ? tr("ran ") + duration(row.duration_ms) : "",
+      Number.isFinite(row.stop_ms) ? tr("stop ") + duration(row.stop_ms) : "",
     ].filter(Boolean).join(" · ");
-    if (row.tool) info.title = "Scenario step " + (row.failed_step || "?") + " · " + row.tool;
+    if (row.tool) info.title = tr("Scenario step ") + (row.failed_step || "?") + " · " + row.tool;
     const id = document.createElement("code");
     id.className = "res-id";
     id.textContent = row.target;
@@ -168,21 +168,21 @@ function renderResult(run) {
       box.className = "result-error";
       const text = document.createElement("p");
       text.className = "test-failed";
-      text.textContent = row.error;
-      const copy = iconBtn("copy", "Copy error", () => copyText(row.error, copy), "result-copy");
+      text.textContent = uiError(row.error);
+      const copy = iconBtn("copy", tr("Copy error"), () => copyText(row.error, copy), "result-copy");
       box.append(text, copy);
       detail.append(box);
     }
-    if (row.stop_error && row.stop_error !== row.error) line(row.stop_error, "test-failed");
+    if (row.stop_error && row.stop_error !== row.error) line(uiError(row.stop_error), "test-failed");
     const files = row.evidence || {};
     // I2-3: the screenshot as a thumbnail and the log tail, inline. Failed
     // rows load at once; a passed row loads when it is opened.
     const shown = run.res.report_error ? null : evidenceBlock(run, row, !row.ok);
     if (shown) detail.append(shown);
     else
-      for (const [key, label] of [["screenshot", "Screenshot"], ["log", "Device log"]]) {
+      for (const [key, label] of [["screenshot", tr("Screenshot")], ["log", tr("Device log")]]) {
         if (files[key]) line(label + " · " + files[key], "evidence");
-        if (files[key + "_error"]) line(label + " unavailable · " + files[key + "_error"], "evidence test-failed");
+        if (files[key + "_error"]) line(label + tr(" unavailable · ") + uiError(files[key + "_error"]), "evidence test-failed");
       }
     const steps = stepList(row, run);
     if (steps) detail.append(steps);
@@ -213,7 +213,7 @@ function renderResult(run) {
   $("matrixReportPath").textContent = res.report || "";
   $("matrixReportPath").title = res.report || "";
   $("matrixPath").hidden = !res.report;
-  $("matrixReportError").textContent = res.report_error ? "Report unavailable · " + res.report_error : "";
+  $("matrixReportError").textContent = res.report_error ? tr("Report unavailable · ") + uiError(res.report_error) : "";
   $("matrixReportError").hidden = !res.report_error;
   $("matrixRawResult").textContent = JSON.stringify(res, null, 2);
   $("matrixDetails").open = false;
@@ -278,7 +278,7 @@ function renderRunning(run) {
 }
 function updateRunClock() {
   if (!currentRun) return;
-  const text = "Running on " + devicesText(currentRun.args.targets.length) + " · " +
+  const text = tr("Running on ") + devicesText(currentRun.args.targets.length) + " · " +
     clock(performance.now() - currentRun.started);
   if (testView === "running") $("matrixSummary").textContent = text;
   for (const target of currentRun.args.targets) paintProgress(currentRun, target);

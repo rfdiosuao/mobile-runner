@@ -84,24 +84,24 @@ function evidenceBlock(run, row, load) {
     thumb.type = "button";
     thumb.className = "ev-thumb loading";
     thumb.disabled = true;
-    thumb.title = "Enlarge screenshot";
-    thumb.setAttribute("aria-label", "Enlarge the screenshot of " + name);
+    thumb.title = tr("Enlarge screenshot");
+    thumb.setAttribute("aria-label", tr("Enlarge the screenshot of ") + name);
     const img = document.createElement("img");
     img.className = "evidence-shot";
-    img.alt = "Screenshot of " + name + (row.ok ? "" : " when the step failed");
+    img.alt = tr("Screenshot of ") + name + (row.ok ? "" : tr(" when the step failed"));
     img.hidden = true;
     const note = document.createElement("span");
     note.className = "ev-thumb-note";
-    note.textContent = "Loading…";
+    note.textContent = tr("Loading…");
     thumb.append(img, note);
     box.append(thumb);
     const caption = document.createElement("p");
     caption.className = "evidence";
-    caption.textContent = "Screenshot · " + files.screenshot;
+    caption.textContent = tr("Screenshot · ") + files.screenshot;
     const enlarge = document.createElement("button");
     enlarge.type = "button";
     enlarge.className = "btn sm ghost ev-open";
-    enlarge.textContent = "View larger";
+    enlarge.textContent = tr("View larger");
     enlarge.disabled = true;
     side.append(caption, enlarge);
     const paint = (entry) => {
@@ -111,8 +111,8 @@ function evidenceBlock(run, row, load) {
       enlarge.hidden = entry.state === "missing";
       img.hidden = entry.state !== "ready";
       if (entry.state === "ready") img.src = entry.url;
-      note.textContent = entry.state === "loading" ? "Loading…" : entry.state === "missing" ? "Unavailable" : "";
-      thumb.title = entry.state === "missing" ? "The runner could not send this screenshot" : "Enlarge screenshot";
+      note.textContent = entry.state === "loading" ? tr("Loading…") : entry.state === "missing" ? tr("Unavailable") : "";
+      thumb.title = entry.state === "missing" ? tr("The runner could not send this screenshot") : tr("Enlarge screenshot");
     };
     thumb.onclick = enlarge.onclick = () => openLightbox(run, row.target);
     loaders.push(() => {
@@ -125,17 +125,17 @@ function evidenceBlock(run, row, load) {
     const details = document.createElement("details");
     details.className = "ev-log";
     const summary = document.createElement("summary");
-    summary.textContent = "Device log · " + files.log;
+    summary.textContent = tr("Device log · ") + files.log;
     const pre = document.createElement("pre");
     pre.className = "ev-log-text";
-    pre.textContent = "Loading…";
+    pre.textContent = tr("Loading…");
     details.append(summary, pre);
     side.append(details);
     const paint = (entry) => {
       pre.classList.toggle("muted", entry.state !== "ready");
-      pre.textContent = entry.state === "ready" ? entry.text || "The log is empty."
-        : entry.state === "loading" ? "Loading…" : "The runner could not send this log.";
-      if (entry.state === "ready") summary.title = "The last " + EVIDENCE_LOG_LINES + " lines";
+      pre.textContent = entry.state === "ready" ? entry.text || tr("The log is empty.")
+        : entry.state === "loading" ? tr("Loading…") : tr("The runner could not send this log.");
+      if (entry.state === "ready") summary.title = tr("The last ") + EVIDENCE_LOG_LINES + tr(" lines");
     };
     details.ontoggle = () => {
       if (!details.open) return;
@@ -145,11 +145,11 @@ function evidenceBlock(run, row, load) {
     };
   }
   // A capture that failed: the runner's message, and no request.
-  for (const [key, label] of [["screenshot", "Screenshot"], ["log", "Device log"]]) {
+  for (const [key, label] of [["screenshot", tr("Screenshot")], ["log", tr("Device log")]]) {
     if (!files[key + "_error"]) continue;
     const p = document.createElement("p");
     p.className = "evidence test-failed";
-    p.textContent = label + " unavailable · " + files[key + "_error"];
+    p.textContent = label + tr(" unavailable · ") + uiError(files[key + "_error"]);
     side.append(p);
   }
   box.append(side);
@@ -190,12 +190,12 @@ function paintLightbox() {
   const name = nameOf(run, row.target);
   $("evidenceTitle").textContent = name;
   $("evidenceSub").textContent = [
-    row.ok ? "Passed" : row.failed_step ? "Failed at " + failedAtText(run, row.target, row.failed_step) : "Failed",
+    row.ok ? tr("Passed") : row.failed_step ? tr("Failed at ") + failedAtText(run, row.target, row.failed_step) : tr("Failed"),
     row.evidence.screenshot,
-    list.length > 1 ? at + 1 + " of " + list.length : "",
+    list.length > 1 ? at + 1 + tr(" of ") + list.length : "",
   ].filter(Boolean).join(" · ");
   $("evidenceImg").src = item.entry.url;
-  $("evidenceImg").alt = "Screenshot of " + name;
+  $("evidenceImg").alt = tr("Screenshot of ") + name;
   $("evidencePrev").hidden = $("evidenceNext").hidden = list.length < 2;
 }
 function stepLightbox(by) {

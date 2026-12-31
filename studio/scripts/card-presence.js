@@ -63,24 +63,24 @@ function attachCardPresence(c, { view, takeAction, backAction }) {
       const what = displayQuotes(c.agent.summary || c.agent.tool);
       banner.querySelector(".presence-who").textContent = who;
       // Read aloud between the two; the eye gets a dot instead.
-      banner.querySelector(".presence-verb").textContent = c.agent.running ? " is using this device: " : " just used this device: ";
+      banner.querySelector(".presence-verb").textContent = c.agent.running ? tr(" is using this device: ") : tr(" just used this device: ");
       banner.querySelector(".presence-what").textContent = what;
-      banner.title = target + " · " + who + (c.agent.running ? " is using this device: " : " just used this device: ") + what;
+      banner.title = target + " · " + who + (c.agent.running ? tr(" is using this device: ") : tr(" just used this device: ")) + what;
       takeBtn.hidden = !control;
-      takeBtn.title = "Pause agents on this device and use it yourself";
+      takeBtn.title = tr("Pause agents on this device and use it yourself");
     }
     strip.classList.toggle("blocked", !!(hold && blocked));
     if (hold) {
       const waiting = agent?.running ? agent : null;
-      const noun = blocked ? (Object.hasOwn(BLOCKED_NOUNS, blocked.tool) ? BLOCKED_NOUNS[blocked.tool] : "call") : "";
-      strip.querySelector(".presence-who").textContent = "You have control";
+      const noun = blocked ? tr(Object.hasOwn(BLOCKED_NOUNS, blocked.tool) ? BLOCKED_NOUNS[blocked.tool] : "call") : "";
+      strip.querySelector(".presence-who").textContent = tr("You have control");
       strip.querySelector(".presence-what").textContent = blocked
-        ? actorName(blocked.actor) + "’s " + noun + " was blocked"
-        : waiting ? "Waiting for " + actorName(waiting.actor) + " to finish" : "agents paused here";
+        ? actorName(blocked.actor) + tr("’s ") + noun + tr(" was blocked")
+        : waiting ? tr("Waiting for ") + actorName(waiting.actor) + tr(" to finish") : tr("agents paused here");
       strip.title = (blocked
-        ? "Blocked " + actorName(blocked.actor) + ": " + displayQuotes(blocked.summary || blocked.tool) + ". "
+        ? tr("Blocked ") + actorName(blocked.actor) + ": " + displayQuotes(blocked.summary || blocked.tool) + ". "
         : waiting
-          ? actorName(waiting.actor) + " is finishing: " + displayQuotes(waiting.summary || waiting.tool) + ". Your taps wait until it ends. "
+          ? actorName(waiting.actor) + tr(" is finishing: ") + displayQuotes(waiting.summary || waiting.tool) + tr(". Your taps wait until it ends. ")
           : "") + holdLeft(hold);
       backBtn.hidden = !control;
     }

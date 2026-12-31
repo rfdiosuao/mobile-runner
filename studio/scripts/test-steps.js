@@ -118,20 +118,20 @@ $("copyScenario").onclick = async () => {
   rememberTestFields();
   try {
     await navigator.clipboard.writeText(text);
-    matrixStatus("Scenario copied. Save it as test.json and run mobile-runner run --join test.json.");
+    matrixStatus(tr("Scenario copied. Save it as test.json and run mobile-runner run --join test.json."));
   } catch {
     $("matrixScenario").value = text;
     $("matrixManualCopy").hidden = false;
     $("matrixScenario").select();
-    matrixStatus("Clipboard unavailable. Copy the selected JSON.");
+    matrixStatus(tr("Clipboard unavailable. Copy the selected JSON."));
   }
 };
 $("copyReportPath").onclick = async () => {
   try {
     await navigator.clipboard.writeText($("matrixReportPath").textContent);
-    matrixStatus("Report path copied.");
+    matrixStatus(tr("Report path copied."));
   } catch {
-    matrixStatus("Clipboard unavailable. Select the report path to copy it.");
+    matrixStatus(tr("Clipboard unavailable. Select the report path to copy it."));
   }
 };
 // Puts the cursor where a validation message points.

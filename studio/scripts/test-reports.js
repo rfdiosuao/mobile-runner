@@ -25,7 +25,7 @@ const quoted = (text) => {
   return "“" + (Array.from(shown).length > 60 ? clipText(shown, 59) + "…" : shown) + "”";
 };
 function devicesText(n) {
-  return n === 1 ? "one device" : n + " devices";
+  return n === 1 ? tr("one device") : n + tr(" devices");
 }
 function formMeta() {
   if (matrixAdvanced) return { mode: "json" };
@@ -43,19 +43,19 @@ function formMeta() {
 function scenarioLine(run) {
   if (run.args?.farm) {
     const peak = run.res?.farm?.peak_active;
-    return "Device group · " + (Number.isInteger(peak) ? "peak " + peak + " active" : "up to " + (run.args.parallelism || 1) + " active");
+    return tr("Device group · ") + (Number.isInteger(peak) ? tr("peak ") + peak + tr(" active") : tr("up to ") + (run.args.parallelism || 1) + tr(" active"));
   }
   const m = run.meta;
-  if (m.mode === "smoke") return "Smoke test · device ready, screenshot saved";
+  if (m.mode === "smoke") return tr("Smoke test · device ready, screenshot saved");
   if (m.mode !== "guided") {
     const n = run.args.steps.length;
-    return n + (n === 1 ? " JSON step" : " JSON steps");
+    return n + (n === 1 ? tr(" JSON step") : tr(" JSON steps"));
   }
   const parts = [];
-  if (m.before && m.before !== m.tap) parts.push("wait for " + quoted(m.before));
-  if (m.tap) parts.push("tap " + quoted(m.tap));
-  if (m.expected) parts.push("expect " + quoted(m.expected));
-  const text = parts.length ? parts.join(", ") : "launch the app";
+  if (m.before && m.before !== m.tap) parts.push(tr("wait for ") + quoted(m.before));
+  if (m.tap) parts.push(tr("tap ") + quoted(m.tap));
+  if (m.expected) parts.push(tr("expect ") + quoted(m.expected));
+  const text = parts.length ? parts.join(", ") : tr("launch the app");
   return text[0].toUpperCase() + text.slice(1);
 }
 function clockTime(date) {
@@ -115,26 +115,26 @@ function stepLabel(run, index, tool, state) {
   const ok = state === "ok";
   const fail = state === "fail";
   switch (tool) {
-    case "wait_ready": return fail ? "Device not ready" : ok ? "Device ready" : "Wait until ready";
-    case "install": return fail ? "App not installed" : ok ? "App installed" : "Install app";
-    case "launch": return fail ? "App didn't launch" : ok ? "App launched" : "Launch app";
+    case "wait_ready": return fail ? tr("Device not ready") : ok ? tr("Device ready") : tr("Wait until ready");
+    case "install": return fail ? tr("App not installed") : ok ? tr("App installed") : tr("Install app");
+    case "launch": return fail ? tr("App didn't launch") : ok ? tr("App launched") : tr("Launch app");
     case "wait_for":
-      if (isExpect(run, index)) return fail ? "Expected " + label : ok ? "Found " + label : "Expect " + label;
-      return fail ? "Didn't find " + label : ok ? "Found " + label : "Wait for " + label;
-    case "tap_element": return fail ? "Couldn't tap " + label : ok ? "Tapped " + label : "Tap " + label;
+      if (isExpect(run, index)) return fail ? tr("Expected ") + label : ok ? tr("Found ") + label : tr("Expect ") + label;
+      return fail ? tr("Didn't find ") + label : ok ? tr("Found ") + label : tr("Wait for ") + label;
+    case "tap_element": return fail ? tr("Couldn't tap ") + label : ok ? tr("Tapped ") + label : tr("Tap ") + label;
     case "tap": {
-      const at = Number.isFinite(a.x) && Number.isFinite(a.y) ? " at " + a.x + ", " + a.y : "";
-      return (fail ? "Couldn't tap" : ok ? "Tapped" : "Tap") + at;
+      const at = Number.isFinite(a.x) && Number.isFinite(a.y) ? tr(" at ") + a.x + ", " + a.y : "";
+      return (fail ? tr("Couldn't tap") : ok ? tr("Tapped") : tr("Tap")) + at;
     }
-    case "swipe": return fail ? "Couldn't swipe" : ok ? "Swiped" : "Swipe";
-    case "type_text": return fail ? "Couldn't type text" : ok ? "Typed text" : "Type text";
+    case "swipe": return fail ? tr("Couldn't swipe") : ok ? tr("Swiped") : tr("Swipe");
+    case "type_text": return fail ? tr("Couldn't type text") : ok ? tr("Typed text") : tr("Type text");
     case "press_key": {
       const key = typeof a.key === "string" ? " " + a.key : "";
-      return (fail ? "Couldn't press" : ok ? "Pressed" : "Press") + key;
+      return (fail ? tr("Couldn't press") : ok ? tr("Pressed") : tr("Press")) + key;
     }
-    case "screenshot": return fail ? "Screenshot failed" : ok ? "Took a screenshot" : "Take a screenshot";
-    case "snapshot": return fail ? "Couldn't read the screen" : ok ? "Read the screen" : "Read the screen";
-    default: return tool || "Step " + (index + 1);
+    case "screenshot": return fail ? tr("Screenshot failed") : ok ? tr("Took a screenshot") : tr("Take a screenshot");
+    case "snapshot": return fail ? tr("Couldn't read the screen") : ok ? tr("Read the screen") : tr("Read the screen");
+    default: return tool || tr("Step ") + (index + 1);
   }
 }
 // One plain sentence for a failed device; the runner's error follows it verbatim.
@@ -143,20 +143,20 @@ function failureSentence(row, run) {
   const step = run?.args.steps[index];
   const a = step?.arguments || {};
   const label = typeof a.label === "string" && a.label ? quoted(a.label) : "";
-  if (index < 0) return row.error ? "The test stopped with an error." : "The test did not finish.";
+  if (index < 0) return row.error ? tr("The test stopped with an error.") : tr("The test did not finish.");
   switch (row.tool || step?.name) {
     case "wait_for":
-      if (isExpect(run, index)) return "Expected " + (label || "text") + " did not appear.";
-      return label ? label + " did not appear." : "The text did not appear.";
-    case "tap_element": return label ? "Couldn't tap " + label + "." : "Couldn't tap the element.";
-    case "wait_ready": return "The device wasn't ready in time.";
-    case "install": return "The app couldn't be installed.";
-    case "launch": return "The app didn't launch.";
-    case "tap": return "Couldn't tap the screen.";
-    case "swipe": return "Couldn't swipe.";
-    case "type_text": return "Couldn't type the text.";
-    case "press_key": return "Couldn't press " + (typeof a.key === "string" ? a.key : "the key") + ".";
-    default: return "Step " + row.failed_step + " failed.";
+      if (isExpect(run, index)) return tr("Expected ") + (label || tr("text")) + tr(" did not appear.");
+      return label ? label + tr(" did not appear.") : tr("The text did not appear.");
+    case "tap_element": return label ? tr("Couldn't tap ") + label + "." : tr("Couldn't tap the element.");
+    case "wait_ready": return tr("The device wasn't ready in time.");
+    case "install": return tr("The app couldn't be installed.");
+    case "launch": return tr("The app didn't launch.");
+    case "tap": return tr("Couldn't tap the screen.");
+    case "swipe": return tr("Couldn't swipe.");
+    case "type_text": return tr("Couldn't type the text.");
+    case "press_key": return tr("Couldn't press ") + (typeof a.key === "string" ? a.key : tr("the key")) + ".";
+    default: return tr("Step ") + row.failed_step + tr(" failed.");
   }
 }
 function stepItem(state, name, time, title, number) {
@@ -165,7 +165,7 @@ function stepItem(state, name, time, title, number) {
   const num = document.createElement("span");
   num.className = "sr-num";
   num.textContent = number ? String(number) : "";
-  num.setAttribute("aria-label", number ? "Step " + number : "");
+  num.setAttribute("aria-label", number ? tr("Step ") + number : "");
   const ico = document.createElement("span");
   ico.className = "sr-ico";
   ico.innerHTML = state === "ok" ? ICONS.check : state === "fail" ? ICONS.close : ICONS.dash;
@@ -204,7 +204,7 @@ function stepList(row, run) {
   const failed = row.ok ? 0 : row.failed_step || 0;
   const done = new Set();
   const own = (index) => deviceStep(run, row.target, index)?.n || index;
-  const tip = (index, tool) => "Scenario step " + index + " · " + tool;
+  const tip = (index, tool) => tr("Scenario step ") + index + " · " + tool;
   for (const s of row.steps || []) {
     done.add(s.step);
     const state = s.ok ? "ok" : "fail";
@@ -222,13 +222,13 @@ function stepList(row, run) {
   if (failed)
     for (const [s, i] of mine)
       if (i + 1 > failed && !done.has(i + 1))
-        list.append(stepItem("skip", stepLabel(run, i, s.name, "todo"), "Not run", tip(i + 1, s.name), own(i + 1)));
+        list.append(stepItem("skip", stepLabel(run, i, s.name, "todo"), tr("Not run"), tip(i + 1, s.name), own(i + 1)));
   return list.children.length ? list : null;
 }
 // "Failed · step 5 of 5" for a request step, on the device's own count.
 function failedAtText(run, target, index) {
   const at = deviceStep(run, target, index);
-  return at ? "step " + at.n + " of " + at.of : index ? "step " + index : "";
+  return at ? tr("step ") + at.n + tr(" of ") + at.of : index ? tr("step ") + index : "";
 }
 function showDevice(target) {
   if (!cards.has(target)) return;
@@ -263,19 +263,19 @@ function agentBrief(target, failure) {
   const c = cards.get(target);
   const name = c ? displayName(c) : target;
   const lines = [
-    "Use the mobile-runner MCP tools with target \"" + target + "\"" +
+    tr("Use the mobile-runner MCP tools with target \"") + target + "\"" +
       (name !== target ? " (" + name + (c ? ", " + c.platform : "") + ")" : c ? " (" + c.platform + ")" : "") + ".",
   ];
   if (failure) {
-    lines.push("", "A Mobile Runner test failed on this device.");
-    lines.push("Test: " + failure.scenario);
-    if (failure.step) lines.push("Failed step: " + failure.step + " of " + failure.total + " · " + failure.label);
-    lines.push("What happened: " + failure.sentence);
-    if (failure.error) lines.push("Error: " + failure.error);
-    if (failure.report) lines.push("Report: " + failure.report);
-    if (failure.screenshot) lines.push("Screenshot: " + failure.screenshot);
-    if (failure.log) lines.push("Device log: " + failure.log);
-    lines.push("", "Take a screenshot of \"" + target + "\", read the screen, find out why the step failed and suggest a fix.");
-  } else lines.push("Take a screenshot of it, read the screen and tell me what you see.");
+    lines.push("", tr("A Mobile Runner test failed on this device."));
+    lines.push(tr("Test: ") + failure.scenario);
+    if (failure.step) lines.push(tr("Failed step: ") + failure.step + tr(" of ") + failure.total + " · " + failure.label);
+    lines.push(tr("What happened: ") + failure.sentence);
+    if (failure.error) lines.push(tr("Error: ") + failure.error);
+    if (failure.report) lines.push(tr("Report: ") + failure.report);
+    if (failure.screenshot) lines.push(tr("Screenshot: ") + failure.screenshot);
+    if (failure.log) lines.push(tr("Device log: ") + failure.log);
+    lines.push("", tr("Take a screenshot of \"") + target + tr("\", read the screen, find out why the step failed and suggest a fix."));
+  } else lines.push(tr("Take a screenshot of it, read the screen and tell me what you see."));
   return scrubSecrets(lines.join("\n"));
 }

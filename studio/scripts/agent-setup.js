@@ -41,8 +41,8 @@ function mcpText() {
 function agentPrompt() {
   const first = [...cards.values()][0];
   return first
-    ? "Use mobile-runner to take a screenshot of " + first.target + " and tell me what is on the screen."
-    : "Use mobile-runner to list the available devices, start an Android emulator and take a screenshot.";
+    ? tr("Use mobile-runner to take a screenshot of ") + first.target + tr(" and tell me what is on the screen.")
+    : tr("Use mobile-runner to list the available devices, start an Android emulator and take a screenshot.");
 }
 function renderMcpDevices() {
   const list = $("mcpDevices");
@@ -56,14 +56,14 @@ function renderMcpDevices() {
     name.setAttribute("dir", "auto");
     const id = document.createElement("code");
     id.textContent = c.target;
-    id.title = "Agent ID";
+    id.title = tr("Agent ID");
     row.append(name, id);
     list.append(row);
   }
   if (!cards.size) {
     const p = document.createElement("p");
     p.className = "agent-empty";
-    p.textContent = "No device is running. Agents can start one too.";
+    p.textContent = tr("No device is running. Agents can start one too.");
     list.append(p);
   }
   $("mcpPrompt").textContent = agentPrompt();
@@ -72,11 +72,11 @@ function renderMcp() {
   const client = agentClient();
   for (const b of document.querySelectorAll("[data-client]"))
     b.setAttribute("aria-pressed", String(b.dataset.client === client));
-  $("mcpWhere").textContent = AGENT_CLIENTS[client];
+  $("mcpWhere").textContent = tr(AGENT_CLIENTS[client]);
   const text = mcpText();
-  $("mcpCode").textContent = text ? (mcpRevealed ? text : maskSecret(text)) : "Loading…";
+  $("mcpCode").textContent = text ? (mcpRevealed ? text : maskSecret(text)) : tr("Loading…");
   $("mcpReveal").setAttribute("aria-pressed", String(mcpRevealed));
-  $("mcpReveal").querySelector("span").textContent = mcpRevealed ? "Hide token" : "Reveal token";
+  $("mcpReveal").querySelector("span").textContent = mcpRevealed ? tr("Hide token") : tr("Reveal token");
   renderMcpDevices();
 }
 function mcpStatus(text, isErr) {
@@ -116,7 +116,7 @@ async function loadMcpConfig() {
   } catch (err) {
     mcpLoaded = false;
     $("mcpCode").textContent = "";
-    mcpStatus("Couldn't load the configuration. " + String(err.message || err), true);
+    mcpStatus(tr("Couldn't load the configuration. ") + uiError(err), true);
   }
 }
 $("copyMcp").onclick = () => showMcpModal();
@@ -137,17 +137,17 @@ function hideMcpSecret() {
   mcpLoaded = false;
   $("mcpCode").textContent = "";
   $("mcpReveal").setAttribute("aria-pressed", "false");
-  $("mcpReveal").querySelector("span").textContent = "Reveal token";
+  $("mcpReveal").querySelector("span").textContent = tr("Reveal token");
 }
 $("copyMcpBtn").onclick = async () => {
   const text = mcpText();
   if (!text) return;
   try {
     await navigator.clipboard.writeText(text);
-    flashLabel($("copyMcpBtn"), "Copied");
-    mcpStatus("Agent config copied. Paste it, then restart the agent.");
+    flashLabel($("copyMcpBtn"), tr("Copied"));
+    mcpStatus(tr("Agent config copied. Paste it, then restart the agent."));
   } catch {
-    mcpStatus("Copy failed. Reveal the token and copy the box by hand.", true);
+    mcpStatus(tr("Copy failed. Reveal the token and copy the box by hand."), true);
   }
 };
 $("copyPrompt").onclick = () => copyText($("mcpPrompt").textContent, $("copyPrompt"));

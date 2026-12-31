@@ -18,7 +18,7 @@ function kindOfBackend(backend) {
   return "connect";
 }
 function submitLabel(backend) {
-  return /^(attach_|connect_)/.test(backend) ? "Connect" : "Start";
+  return /^(attach_|connect_)/.test(backend) ? tr("Connect") : tr("Start");
 }
 function markKind(kind) {
   for (const [k, id] of Object.entries(KIND_TABS)) {
@@ -50,8 +50,8 @@ function showNewView(view, kind) {
   const sub = view === "addDialog" || view === "createDialog";
   $("kindTabs").hidden = sub;
   $("newBack").hidden = !sub;
-  $("newBack").setAttribute("aria-label", "Back to " + KIND_NAMES[newKind]);
-  $("newBack").title = "Back to " + KIND_NAMES[newKind];
+  $("newBack").setAttribute("aria-label", tr("Back to ") + tr(KIND_NAMES[newKind]));
+  $("newBack").title = tr("Back to ") + tr(KIND_NAMES[newKind]);
   markKind(newKind);
   // A message from the previous view must not linger.
   const status = $("newDialog").querySelector(".dialog-status");
@@ -122,7 +122,7 @@ function pickRow({ icon, title, sub, action, run, pending, tone, pendingText }) 
   name.setAttribute("dir", "auto");
   b.querySelector(".pick-sub").textContent = sub || "";
   const go = b.querySelector(".pick-go");
-  if (pending) go.textContent = pendingText || "Starting…";
+  if (pending) go.textContent = pendingText || tr("Starting…");
   else if (action) go.textContent = action;
   else go.innerHTML = ICONS.chevron;
   b.disabled = !!pending;
@@ -181,7 +181,7 @@ function itemSub(item) {
   const dense = item.x86sim && discovered.x86simDensity === true && defaultLowRamForX86Sim();
   // "x86Sim · Apple simulator · x86Sim" reads twice; keep the engine only.
   const version = item.version && !(item.engine || "").toLowerCase().includes(item.version.toLowerCase()) ? item.version : "";
-  return [version, item.engine, dense && "Density preset"].filter(Boolean).join(" · ");
+  return [version, item.engine, dense && tr("Density preset")].filter(Boolean).join(" · ");
 }
 function itemRow(item) {
   return pickRow({
@@ -234,8 +234,8 @@ function renderNewPane() {
       run: () => (sdk ? openCreateDialog("android") : openSetup("rowAndroid")),
     })]));
     out.push(moreWays([
-      methodRow("start_android", "Type an AVD name · open a temporary copy"),
-      methodRow("attach_android", "A phone or emulator already listed by adb devices"),
+      methodRow("start_android", tr("Type an AVD name · open a temporary copy")),
+      methodRow("attach_android", tr("A phone or emulator already listed by adb devices")),
     ]));
   } else if (kind === "iphone") {
     const ready = saved.filter((i) => i.ios);
@@ -263,21 +263,21 @@ function renderNewPane() {
         run: () => openSetup("rowIphone"),
       })]));
     const rows = [
-      methodRow("boot_vphone", "vphone" + (discovered.disposableVphone ? " · can start a temporary copy" : ""), discovered.vphone || !scanned, "rowIphone"),
-      methodRow("attach_vphone", "A VM you started yourself · QMP endpoint"),
+      methodRow("boot_vphone", "vphone" + (discovered.disposableVphone ? tr(" · can start a temporary copy") : ""), discovered.vphone || !scanned, "rowIphone"),
+      methodRow("attach_vphone", tr("A VM you started yourself · QMP endpoint")),
     ];
     if (winOrLinux) {
       rows.push(methodRow("start_ios", $("x86simBackend").textContent, discovered.x86sim, "rowX86sim"));
-      rows.push(methodRow("isim", "Not real iOS · isim" + (discovered.os === "windows" ? " (WSL 2)" : ""), discovered.isim, "rowIsim"));
+      rows.push(methodRow("isim", tr("Not real iOS · isim") + (discovered.os === "windows" ? " (WSL 2)" : ""), discovered.isim, "rowIsim"));
     }
-    rows.push(methodRow("connect_ios", "Local or remote server · Appium XCUITest"));
+    rows.push(methodRow("connect_ios", tr("Local or remote server · Appium XCUITest")));
     out.push(moreWays(rows));
   } else {
     if (adb.length) out.push(paneLabel(tr("Detected over ADB")), pickList(adb.map(itemRow)));
     out.push(paneLabel(tr("Connect to a running device")), pickList([
-      methodRow("attach_android", "USB debugging on, this computer authorized · ADB"),
-      methodRow("connect_ios", "Local or remote server · Appium XCUITest"),
-      methodRow("attach_vphone", "A VM you started yourself · vphone QMP"),
+      methodRow("attach_android", tr("USB debugging on, this computer authorized · ADB")),
+      methodRow("connect_ios", tr("Local or remote server · Appium XCUITest")),
+      methodRow("attach_vphone", tr("A VM you started yourself · vphone QMP")),
     ]));
     if (scanned && !adb.length)
       out.push(emptyInline(tr("No phone detected over USB"), tr("Enable USB debugging on the phone, connect it, and authorize this computer. Then it appears here.")));

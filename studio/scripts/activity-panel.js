@@ -7,7 +7,7 @@ function syncAgentPanel() {
   $("agentTabs").hidden = !on;
   $("agentHeadSpacer").hidden = !on;
   $("mcpTitle").classList.toggle("sr-only", on);
-  $("mcpTitle").textContent = on ? "AI agent" : "Connect an AI agent";
+  $("mcpTitle").textContent = on ? tr("AI agent") : tr("Connect an AI agent");
   if (on) $("connectView").setAttribute("role", "tabpanel");
   else $("connectView").removeAttribute("role");
   if (!on && activity.tab === "activity" && d.open) showAgentTab("connect");
@@ -84,7 +84,7 @@ function renderActivityFilter() {
   const targets = new Set(cards.keys());
   for (const e of activity.events) for (const t of eventTargets(e)) targets.add(t);
   if (activity.filter) targets.add(activity.filter);
-  const options = [["", "All devices"], ...[...targets].map((t) => [t, targetLabel(t) === t ? t : targetLabel(t) + " · " + t])];
+  const options = [["", tr("All devices")], ...[...targets].map((t) => [t, targetLabel(t) === t ? t : targetLabel(t) + " · " + t])];
   const key = JSON.stringify(options);
   if (select.dataset.key === key) return;
   select.dataset.key = key;
@@ -101,7 +101,7 @@ function renderActivityAgents() {
   const now = serverNow();
   box.replaceChildren();
   if (!activity.agents.length) {
-    box.textContent = "No agent connected";
+    box.textContent = tr("No agent connected");
     return;
   }
   for (const a of activity.agents) {
@@ -110,8 +110,8 @@ function renderActivityAgents() {
     const name = document.createElement("span");
     name.textContent = actorName(a.actor);
     chip.append(name);
-    chip.title = actorName(a.actor) + " · connected · last seen " + agoText(now - a.seen) +
-      (a.calls ? " · " + a.calls + (a.calls === 1 ? " request" : " requests") : "");
+    chip.title = actorName(a.actor) + tr(" · connected · last seen ") + agoText(now - a.seen) +
+      (a.calls ? " · " + a.calls + (a.calls === 1 ? tr(" request") : tr(" requests")) : "");
     box.append(chip);
   }
 }
@@ -119,13 +119,13 @@ function renderActivityStatus() {
   const status = $("activityStatus");
   if (activity.failures) {
     status.className = "activity-status err";
-    status.textContent = "Couldn't refresh the activity. Trying again…";
+    status.textContent = tr("Couldn't refresh the activity. Trying again…");
     return;
   }
   const n = activity.events.length;
   status.className = "activity-status";
   status.textContent = n
-    ? (n === 1 ? "1 call" : n + " calls") + (n >= ACTIVITY_MAX ? " (the latest " + ACTIVITY_MAX + ")" : "") + " · newest first · not saved"
+    ? (n === 1 ? tr("1 call") : n + tr(" calls")) + (n >= ACTIVITY_MAX ? tr(" (the latest ") + ACTIVITY_MAX + ")" : "") + tr(" · newest first · not saved")
     : "";
 }
 // Copy text for one call: time, who, where, what and how it ended.
@@ -134,16 +134,16 @@ function eventText(e) {
   try {
     time = new Date(e.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
   } catch {}
-  const state = e.blocked ? "blocked (you have control)" : e.ok ? "ok" : "failed";
-  const parts = [time, eventActor(e), eventTargets(e).join(", ") || "no device", e.summary || e.tool,
-    state + (e.ms ? " in " + spanText(e.ms) : "")].filter(Boolean);
+  const state = e.blocked ? tr("blocked (you have control)") : e.ok ? tr("ok") : tr("failed");
+  const parts = [time, eventActor(e), eventTargets(e).join(", ") || tr("no device"), e.summary || e.tool,
+    state + (e.ms ? tr(" in ") + spanText(e.ms) : "")].filter(Boolean);
   return scrubSecrets(parts.join(" · ") + (e.error ? "\n" + e.error : ""));
 }
 // opts.device: the device label to show (a list of several devices);
 // opts.actor: false hides the actor (the same agent as the row above).
 function activityRow(e, now, running, opts = {}) {
   const agent = isAgent(e.actor);
-  const state = running ? "running" : e.blocked ? "blocked" : e.ok ? "ok" : "failed";
+  const state = running ? "running" : e.blocked ? "blocked" : e.ok ? tr("ok") : tr("failed");
   const row = document.createElement("div");
   row.className = "act-row " + state + (agent ? " agent" : " you") + (e.readOnly ? " quiet" : "");
   if (!running) row.dataset.id = String(e.id);
@@ -159,10 +159,10 @@ function activityRow(e, now, running, opts = {}) {
   const summary = document.createElement("span");
   summary.className = "act-summary";
   summary.setAttribute("dir", "auto");
-  summary.textContent = displayQuotes(e.summary || "Call " + e.tool);
+  summary.textContent = displayQuotes(e.summary || tr("Call ") + e.tool);
   const time = document.createElement("span");
   time.className = "act-time";
-  time.textContent = running ? spanText(now - e.since) || "now" : agoText(now - e.ts);
+  time.textContent = running ? spanText(now - e.since) || tr("now") : agoText(now - e.ts);
   activityTimes.push([time, e, running]);
   line.append(summary, time);
   const meta = document.createElement("p");
@@ -170,11 +170,11 @@ function activityRow(e, now, running, opts = {}) {
   const bits = [];
   if (opts.device) bits.push(["act-dev", opts.device]);
   if (opts.actor !== false) bits.push(["act-actor", running || !e.tool ? actorName(e.actor) : eventActor(e)]);
-  if (running) bits.push(["act-state running", "Running"]);
+  if (running) bits.push(["act-state running", tr("Running")]);
   else {
     if (e.ms) bits.push(["act-dur", spanText(e.ms)]);
-    if (e.blocked) bits.push(["act-state blocked", "Blocked (you have control)"]);
-    else if (!e.ok) bits.push(["act-state failed", "Failed"]);
+    if (e.blocked) bits.push(["act-state blocked", tr("Blocked (you have control)")]);
+    else if (!e.ok) bits.push(["act-state failed", tr("Failed")]);
   }
   for (const [cls, text] of bits) {
     const span = document.createElement("span");
@@ -182,20 +182,20 @@ function activityRow(e, now, running, opts = {}) {
     span.textContent = text;
     if (cls === "act-actor") span.setAttribute("dir", "auto");
     if (cls === "act-dev") span.title = eventTargets(e).join(", ");
-    if (cls === "act-state blocked" && e.error) span.title = e.error;
+    if (cls === "act-state blocked" && e.error) span.title = uiError(e.error);
     meta.append(span);
   }
   main.append(line, meta);
   if (!running && !e.ok && !e.blocked && e.error) {
     const error = document.createElement("p");
     error.className = "act-error";
-    error.textContent = e.error;
+    error.textContent = uiError(e.error);
     main.append(error);
   }
   row.append(icon, main);
   if (!running) {
-    const copy = iconBtn("copy", "Copy", () => copyText(eventText(e), copy), "act-copy");
-    copy.setAttribute("aria-label", "Copy: " + (e.summary || e.tool));
+    const copy = iconBtn("copy", tr("Copy"), () => copyText(eventText(e), copy), "act-copy");
+    copy.setAttribute("aria-label", tr("Copy: ") + (e.summary || e.tool));
     row.append(copy);
   }
   return row;
@@ -212,7 +212,7 @@ function renderActivity(force) {
   const more = $("activityNew");
   if ((activity.hover || activity.focus) && !force) {
     more.hidden = !activity.unseen;
-    more.textContent = activity.unseen === 1 ? "1 new call" : activity.unseen + " new calls";
+    more.textContent = activity.unseen === 1 ? tr("1 new call") : activity.unseen + tr(" new calls");
     renderActivityStatus();
     return;
   }
@@ -227,7 +227,7 @@ function renderActivity(force) {
     [...cards.values()].map((c) => displayName(c)).join("|")].join("\n");
   if (!force && key === activity.renderKey) {
     for (const [span, e, running] of activityTimes)
-      span.textContent = running ? spanText(now - e.since) || "now" : agoText(now - e.ts);
+      span.textContent = running ? spanText(now - e.since) || tr("now") : agoText(now - e.ts);
     renderActivityStatus();
     return;
   }
@@ -242,14 +242,14 @@ function renderActivity(force) {
   const showDevice = !activity.filter && devices.size > 1;
   const deviceOf = (e) => {
     const targets = eventTargets(e);
-    return showDevice ? (targets.length ? targets.map(targetLabel).join(" + ") : "This computer") : "";
+    return showDevice ? (targets.length ? targets.map(targetLabel).join(" + ") : tr("This computer")) : "";
   };
   if (running.length) {
     const head = document.createElement("div");
     head.className = "act-group";
     const label = document.createElement("span");
     label.className = "act-group-name";
-    label.textContent = "In progress";
+    label.textContent = tr("In progress");
     head.append(label);
     nodes.push(head, ...running.map((r) => activityRow(r, now, true, { device: deviceOf(r) })));
   }
@@ -265,7 +265,7 @@ function renderActivity(force) {
     if (activity.gaps.has(e.id)) {
       const gap = document.createElement("p");
       gap.className = "activity-gap";
-      gap.textContent = "Earlier activity not shown";
+      gap.textContent = tr("Earlier activity not shown");
       nodes.push(gap);
       above = null;
     }
@@ -283,12 +283,12 @@ function renderActivity(force) {
   if (empty) {
     const who = activity.agents.length ? actorName(activity.agents[0].actor) : "";
     $("activityEmptyTitle").textContent = activity.filter
-      ? "Nothing on " + targetLabel(activity.filter) + " yet"
-      : who ? who + " is connected" : "No agent activity yet";
+      ? tr("Nothing on ") + targetLabel(activity.filter) + tr(" yet")
+      : who ? who + tr(" is connected") : tr("No agent activity yet");
     $("activityEmptyText").textContent = activity.filter
-      ? "Calls on this device show up here as they happen."
-      : who ? "Its calls show up here as it uses a device: taps, swipes, screenshots and tests."
-        : "When Claude Code or another agent uses a device, each call shows up here as it happens.";
+      ? tr("Calls on this device show up here as they happen.")
+      : who ? tr("Its calls show up here as it uses a device: taps, swipes, screenshots and tests.")
+        : tr("When Claude Code or another agent uses a device, each call shows up here as it happens.");
     $("activityConnect").hidden = !!who || !!activity.filter;
   }
   if (fromBottom !== null) scroller.scrollTop = Math.max(0, scroller.scrollHeight - fromBottom);

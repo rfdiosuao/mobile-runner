@@ -41,10 +41,10 @@ const ACTIVITY_ICONS = {
 // the person or for Studio, so it reads as Agent “You”.
 function actorName(actor) {
   const a = String(actor ?? "");
-  if (Object.hasOwn(ACTOR_NAMES, a)) return ACTOR_NAMES[a];
+  if (Object.hasOwn(ACTOR_NAMES, a)) return tr(ACTOR_NAMES[a]);
   const name = a.startsWith("mcp:") && a.length > 4 ? a.slice(4).trim() : a;
-  if (/^(you|studio)$/i.test(name)) return "Agent “" + name + "”";
-  return name || ACTOR_NAMES.agent;
+  if (/^(you|studio)$/i.test(name)) return tr("Agent “") + name + "”";
+  return name || tr(ACTOR_NAMES.agent);
 }
 function isAgent(actor) {
   return actor !== "studio";
@@ -60,12 +60,12 @@ function serverNow() {
 }
 function agoText(ms) {
   const s = Math.max(0, Math.round(ms / 1000));
-  if (s < 5) return "just now";
-  if (s < 60) return s + " s ago";
+  if (s < 5) return tr("just now");
+  if (s < 60) return s + tr(" s ago");
   const m = Math.floor(s / 60);
-  if (m < 60) return m + " min ago";
+  if (m < 60) return m + tr(" min ago");
   const h = Math.floor(m / 60);
-  return h < 24 ? h + " h ago" : Math.floor(h / 24) + " d ago";
+  return h < 24 ? h + tr(" h ago") : Math.floor(h / 24) + tr(" d ago");
 }
 function spanText(ms) {
   if (!(ms > 0)) return "";
@@ -156,7 +156,7 @@ function mergeActivity(feed) {
 }
 // A whole reply: events, agents, running calls and the runner's clock.
 function applyFeed(feed) {
-  if (!isRecord(feed)) throw new Error("Unexpected reply from /activity");
+  if (!isRecord(feed)) throw new Error(tr("Unexpected reply from /activity"));
   activity.nowMs = Number.isFinite(feed.now_ms) ? feed.now_ms : Date.now();
   activity.nowAt = performance.now();
   const fresh = mergeActivity(feed);

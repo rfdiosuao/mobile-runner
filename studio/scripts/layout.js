@@ -57,7 +57,7 @@ function renderDeviceTabs() {
     tab.onclick = () => selectDevice(c.target, true);
     tabs.append(tab);
   }
-  if (cards.size) tabs.append(iconBtn("plus", "New device", () => openNewDevice(), "tab-add"));
+  if (cards.size) tabs.append(iconBtn("plus", tr("New device"), () => openNewDevice(), "tab-add"));
   markCurrent();
   markTabPresence();
   tabEdges();

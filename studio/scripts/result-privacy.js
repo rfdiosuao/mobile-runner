@@ -60,7 +60,7 @@ function safeResult(res) {
     if (!isRecord(v)) return v;
     // fromEntries defines keys as data, so a "__proto__" key stays a key.
     const out = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x, k)]));
-    if (v.tool === "type_text" && typeof v.error === "string") out.error = TYPING_FAILED;
+    if (v.tool === "type_text" && typeof v.error === "string") out.error = tr(TYPING_FAILED);
     return out;
   };
   return walk(res);
@@ -72,7 +72,7 @@ function resultActions(row, run) {
     const show = document.createElement("button");
     show.type = "button";
     show.className = "btn sm";
-    show.textContent = "Show device";
+    show.textContent = tr("Show device");
     show.onclick = () => showDevice(row.target);
     box.append(show);
   }
@@ -80,8 +80,8 @@ function resultActions(row, run) {
     const brief = document.createElement("button");
     brief.type = "button";
     brief.className = "btn sm ghost";
-    brief.textContent = "Copy agent prompt";
-    brief.title = "Copy a brief about this failure for your AI agent";
+    brief.textContent = tr("Copy agent prompt");
+    brief.title = tr("Copy a brief about this failure for your AI agent");
     brief.onclick = () => copyText(agentBrief(row.target, failureFor(row.target, run)), brief);
     box.append(brief);
   }

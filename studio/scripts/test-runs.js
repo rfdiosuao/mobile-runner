@@ -6,8 +6,8 @@ function renderResultActions() {
   $("runAgain").hidden = !result;
   $("rerunFailed").className = "btn primary";
   $("runAgain").className = failed ? "btn" : "btn primary";
-  $("runAgain").textContent = failed ? "Run all again" : "Run again";
-  $("rerunFailed").textContent = failed === 1 ? "Rerun failed device" : "Rerun " + failed + " failed";
+  $("runAgain").textContent = failed ? tr("Run all again") : tr("Run again");
+  $("rerunFailed").textContent = failed === 1 ? tr("Rerun failed device") : tr("Rerun ") + failed + tr(" failed");
 }
 function renderRunChip() {
   const chip = $("runChip");
@@ -20,14 +20,14 @@ function renderRunChip() {
   if (live) {
     chip.className = "run-chip running";
     icon.replaceChildren();
-    $("runChipText").textContent = "Testing · " + clock(performance.now() - run.started);
-    chip.title = "Test running on " + devicesText(run.args.targets.length) + ". Show the test panel.";
+    $("runChipText").textContent = tr("Testing · ") + clock(performance.now() - run.started);
+    chip.title = tr("Test running on ") + devicesText(run.args.targets.length) + tr(". Show the test panel.");
   } else {
     const passed = run.res.results.filter((r) => r.ok).length;
     chip.className = "run-chip " + (run.res.ok ? "passed" : "failed");
     icon.innerHTML = run.res.ok ? ICONS.check : ICONS.close;
-    $("runChipText").textContent = passed + " of " + run.res.results.length + " passed";
-    chip.title = "Last test: " + passed + " of " + run.res.results.length + " devices passed. Show the result.";
+    $("runChipText").textContent = passed + tr(" of ") + run.res.results.length + tr(" passed");
+    chip.title = tr("Last test: ") + passed + tr(" of ") + run.res.results.length + tr(" devices passed. Show the result.");
   }
   chip.setAttribute("aria-label", chip.title);
 }
@@ -50,9 +50,10 @@ function renderSmoke() {
   const n = smokeTargets().length;
   $("smokeTest").disabled = !n || matrixBusy;
   $("smokeHint").textContent = n
-    ? "Checks that " + (n === 1 ? "the running device is" : "the " + n + " running devices are") +
-      " ready and saves a screenshot of each. Nothing is installed, tapped or typed."
-    : "Start a device first. The smoke test checks that each running device is ready and saves a screenshot.";
+    ? tr(n === 1
+      ? "Checks that the running device is ready and saves a screenshot of each. Nothing is installed, tapped or typed."
+      : "Checks that the {n} running devices are ready and saves a screenshot of each. Nothing is installed, tapped or typed.", n)
+    : tr("Start a device first. The smoke test checks that each running device is ready and saves a screenshot.");
 }
 function runSmokeTest() {
   const targets = smokeTargets();
@@ -82,8 +83,8 @@ function renderRuns() {
     title.className = "run-title";
     const passed = live ? 0 : run.res.results.filter((r) => r.ok).length;
     title.textContent = live
-      ? "Running on " + devicesText(run.args.targets.length)
-      : passed + " of " + run.res.results.length + (run.res.results.length === 1 ? " device" : " devices") + " passed";
+      ? tr("Running on ") + devicesText(run.args.targets.length)
+      : passed + tr(" of ") + run.res.results.length + (run.res.results.length === 1 ? tr(" device") : tr(" devices")) + tr(" passed");
     const time = document.createElement("span");
     time.className = "run-time";
     time.textContent = live ? clock(performance.now() - run.started) : clockTime(run.at) + " · " + elapsedText(run.elapsed);
@@ -125,7 +126,7 @@ function openRunFor(target) {
 function rerunRun(run, targets) {
   const live = run.args.farm ? targets : targets.filter((t) => cards.has(t));
   if (!live.length) {
-    matrixStatus(targets.length === 1 ? "That device is no longer running." : "Those devices are no longer running.", true);
+    matrixStatus(targets.length === 1 ? tr("That device is no longer running.") : tr("Those devices are no longer running."), true);
     return;
   }
   // C03: a target that is now another device (same name, other serial,
@@ -137,8 +138,8 @@ function rerunRun(run, targets) {
     setTestView("form");
     restoreRun(run, live.filter((t) => !replaced.includes(t)));
     const message = replaced.join(", ") + (replaced.length === 1
-      ? " is now a different device. Select it again to test it."
-      : " are now different devices. Select them again to test them.");
+      ? tr(" is now a different device. Select it again to test it.")
+      : tr(" are now different devices. Select them again to test them."));
     matrixStatus(message, true);
     announce(message);
     return;
@@ -168,7 +169,7 @@ async function runMatrix(args, meta, fromForm) {
   if (matrixBusy || farmState.launching || groupUploading) return;
   matrixBusy = $("matrixInputs").disabled = $("copyScenario").disabled = $("submitMatrix").disabled = true;
   $("rerunFailed").disabled = $("runAgain").disabled = true;
-  $("submitMatrixLabel").textContent = "Running…";
+  $("submitMatrixLabel").textContent = tr("Running…");
   matrixStatus("");
   const run = {
     id: ++runSeq,
@@ -201,13 +202,13 @@ async function runMatrix(args, meta, fromForm) {
   currentRun = run;
   if (fromForm) formShows = run;
   clearBadges();
-  if (!args.farm) for (const target of args.targets) setBadge(target, "running", "Testing");
+  if (!args.farm) for (const target of args.targets) setBadge(target, "running", tr("Testing"));
   showTestTab("test");
   renderRunning(run);
-  announce("Running the test on " + devicesText(args.targets.length) + "…");
+  announce(tr("Running the test on ") + devicesText(args.targets.length) + "…");
   clearTimeout(runTick);
   runTick = setTimeout(tickRun, 1000);
-  if (document.hidden) document.title = "Running test – " + baseTitle;
+  if (document.hidden) document.title = tr("Running test – ") + baseTitle;
   try {
     // C19: read what the runner lists before sending, never after.
     run.baseline = await matrixBaseline();
@@ -227,18 +228,18 @@ async function runMatrix(args, meta, fromForm) {
     if (runs.length > 10) for (const old of runs.splice(10)) dropEvidence(old);
     if (!args.farm) for (const r of res.results)
       setBadge(r.target, r.ok ? "passed" : "failed",
-        r.ok ? "Passed" : "Failed" + (r.failed_step ? " · " + failedAtText(run, r.target, r.failed_step) : ""));
+        r.ok ? tr("Passed") : tr("Failed") + (r.failed_step ? " · " + failedAtText(run, r.target, r.failed_step) : ""));
     const summary = renderResult(run);
-    announce("Test finished. " + summary);
+    announce(tr("Test finished. ") + summary);
     if ($("matrixDialog").open) $("matrixReport").scrollIntoView({ block: "nearest" });
     else notify(summary, !res.ok);
-    if (document.hidden) document.title = (res.ok ? "Passed" : "Failed") + " – " + baseTitle;
+    if (document.hidden) document.title = (res.ok ? tr("Passed") : tr("Failed")) + " – " + baseTitle;
     await refresh(false);
     if (!args.farm) for (const target of args.targets) cards.get(target)?.requestPreview();
   } catch (err) {
     if (!args.farm) for (const target of args.targets) setBadge(target, null);
     setTestView("form");
-    announce("The test could not run.");
+    announce(tr("The test could not run."));
     if ($("matrixDialog").open) matrixStatus(scrubSecrets(err.message), true);
     else notify(scrubSecrets(err.message), true);
     if (document.hidden) document.title = baseTitle;

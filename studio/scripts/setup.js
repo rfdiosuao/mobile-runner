@@ -20,12 +20,12 @@ function renderSetup() {
   const d = discovered;
   const mac = d.os === "macos" || d.localIos === "simulator";
   const winOrLinux = d.os === "windows" || d.os === "linux";
-  const count = (n, one, many) => n + " " + (n === 1 ? one : many);
+  const count = (n, one, many) => tr(n === 1 ? one : many, n);
   $("setupIphoneTitle").textContent = mac ? tr("iPhone Simulator") : tr("iPhone VM");
   $("techIphone").textContent = mac ? "Xcode" : "vphone";
   $("setupIphone").textContent = mac ? tr("How to set up") : tr("Open guide");
   $("techX86sim").textContent = d.os === "windows" ? "x86Sim · WSL 2" : "x86Sim";
-  $("isimGuideHint").textContent = isimHint;
+  $("isimGuideHint").textContent = tr(isimHint);
   if (!scanned || scanFailed) {
     const sub = scanFailed ? tr("Couldn't check this computer. Try Rescan.") : tr("Checking this computer…");
     for (const n of ["Android", "Adb", "Iphone", "X86sim", "Isim", "Appium"]) setEngine(n, "unchecked", sub);
@@ -33,21 +33,21 @@ function renderSetup() {
   }
   $("rowX86sim").hidden = $("rowIsim").hidden = !winOrLinux;
   if (d.avdError) setEngine("Android", "attention", tr("Android SDK not found. Install it with one command, then rescan."), true);
-  else if (d.avds.length) setEngine("Android", "ready", count(d.avds.length, "emulator", "emulators") + " on this computer", false);
+  else if (d.avds.length) setEngine("Android", "ready", count(d.avds.length, "{n} emulator on this computer", "{n} emulators on this computer"), false);
   else setEngine("Android", "attention", tr("No emulators yet. Create one in two steps."), false);
   $("setupCreateAndroid").hidden = !!d.avdError;
   if (d.adbError) setEngine("Adb", "attention", tr("ADB not found. It is part of the Android SDK."), true);
   else setEngine("Adb", "ready", d.adb.length
-    ? count(d.adb.length, "device", "devices") + " connected"
+    ? count(d.adb.length, "{n} device connected", "{n} devices connected")
     : tr("No phone connected. Enable USB debugging and authorize this computer."), false);
   if (mac) {
-    if (d.simulators.length) setEngine("Iphone", "ready", count(d.simulators.length, "simulator", "simulators") + " in Xcode", false);
+    if (d.simulators.length) setEngine("Iphone", "ready", count(d.simulators.length, "{n} simulator in Xcode", "{n} simulators in Xcode"), false);
     else setEngine("Iphone", "attention", tr("No iOS simulator found. Install a runtime in Xcode, then rescan."), true);
-  } else if (d.vphone && d.vms.length) setEngine("Iphone", "ready", count(d.vms.length, "VM", "VMs") + " found", false);
+  } else if (d.vphone && d.vms.length) setEngine("Iphone", "ready", count(d.vms.length, "{n} VM found", "{n} VMs found"), false);
   else if (d.vphone) setEngine("Iphone", "attention", tr("Launcher installed. No VM found yet."), false);
   else if (winOrLinux) setEngine("Iphone", "attention", tr("The vphone launcher is not installed."), true);
   else setEngine("Iphone", "unavailable", tr("Not available on this computer."), false);
-  if (d.x86sim) setEngine("X86sim", "ready", d.x86simPhone ? "Saved device: " + d.x86simPhone : tr("Configured. Choose a model or start a saved device."));
+  if (d.x86sim) setEngine("X86sim", "ready", d.x86simPhone ? tr("Saved device: ") + d.x86simPhone : tr("Configured. Choose a model or start a saved device."));
   else setEngine("X86sim", "unavailable", tr("Not set up. Optional, for iOS Simulator builds."));
   $("setupX86sim").textContent = d.x86sim ? tr("Start") : tr("How to set up");
   $("x86simCheck").hidden = !d.x86sim;
@@ -59,9 +59,9 @@ function renderSetup() {
   else setEngine("Appium", "unchecked", tr("Optional. Connect to a local or remote Appium server."));
   // A check run by hand that found a problem outranks the scan.
   if (checkResults.get("vphone") === false && !mac && $("rowIphone").dataset.state === "ready")
-    setEngine("Iphone", "attention", "The last file check found a problem. Open the guide to fix it.", false);
+    setEngine("Iphone", "attention", tr("The last file check found a problem. Open the guide to fix it."), false);
   if (checkResults.get("x86sim") === false && d.x86sim)
-    setEngine("X86sim", "attention", "The last requirements check found a problem. Check again after fixing it.");
+    setEngine("X86sim", "attention", tr("The last requirements check found a problem. Check again after fixing it."));
 }
 function noteCheck(engine, passed) {
   checkResults.set(engine, passed);
@@ -100,7 +100,7 @@ $("setupCreateAndroid").onclick = () => openCreateDialog("android");
 $("setupAgent").onclick = () => showMcpModal();
 $("setupIphone").onclick = () => {
   if (discovered.localIos === "simulator") {
-    notify("Install an iOS runtime in Xcode and Appium, run mobile-runner setup ios, then start a simulator from the sidebar.");
+    notify(tr("Install an iOS runtime in Xcode and Appium, run mobile-runner setup ios, then start a simulator from the sidebar."));
     return;
   }
   showVphoneAssistant();
@@ -108,11 +108,11 @@ $("setupIphone").onclick = () => {
 $("setupRemote").onclick = () => openAddModal("connect_ios");
 $("setupX86sim").onclick = () => {
   if (discovered.x86sim) return openAddModal("start_ios");
-  toggleGuide("x86simGuide", $("setupX86sim"), x86simGuideText);
+  toggleGuide("x86simGuide", $("setupX86sim"), tr(x86simGuideText));
 };
 $("setupIsim").onclick = () => {
   if (discovered.isim) return openAddModal("isim");
-  toggleGuide("isimGuide", $("setupIsim"), "Set MOBILE_ISIM_BIN to the isim executable in Linux or WSL 2 and restart Studio. " + isimHint);
+  toggleGuide("isimGuide", $("setupIsim"), tr("Set MOBILE_ISIM_BIN to the isim executable in Linux or WSL 2 and restart Studio. ") + tr(isimHint));
 };
 $("setupAdb").onclick = () => openAddModal("attach_android");
 $("x86simCheck").replaceChildren(...hostCheck("x86sim"));
@@ -153,23 +153,23 @@ $("addForm").onsubmit = async (e) => {
   }
   // Validation keeps the sheet open and explains in its status strip.
   if (backend === "start_ios" && !args.x86sim) {
-    notify("Enter a saved x86Sim device name.", true);
+    notify(tr("Enter a saved x86Sim device name."), true);
     return;
   }
   if (backend === "connect_ios" && (args.platform_version || args.preinstalled_wda_bundle_id)
       && !(args.udid && args.platform_version && args.preinstalled_wda_bundle_id)) {
-    notify("Preinstalled WDA requires the iPhone UDID, iOS version and WDA base bundle ID.", true);
+    notify(tr("Preinstalled WDA requires the iPhone UDID, iOS version and WDA base bundle ID."), true);
     return;
   }
   if (backend === "boot_vphone" && discovered.disposableVphone && $("fDisposable").checked) {
     if (!args.path) {
-      notify("Enter the source VM folder.", true);
+      notify(tr("Enter the source VM folder."), true);
       return;
     }
     args.disposable = true;
   }
   if (cards.has(args.target) || pendingTargets.has(args.target)) {
-    notify(args.target + " is already in use. Choose another agent ID.", true);
+    notify(args.target + tr(" is already in use. Choose another agent ID."), true);
     return;
   }
   if (backend === "isim") args.isim = $("fIsim").value;
@@ -189,17 +189,17 @@ let promptSecond = false;
 function ask(title, label, cb, context, opts = {}) {
   const key = title + "\u0000" + label;
   $("promptTitle").textContent = title;
-  $("promptLabel").textContent = label;
+  $("promptLabel").textContent = tr(label);
   $("promptContext").hidden = !context;
   $("promptContext").textContent = context || "";
   $("promptSubmit").textContent = opts.submit ||
-    (title.startsWith("Install") ? "Install" : title.startsWith("Launch") ? "Launch" : "Run");
+    (title.startsWith(tr("Install")) ? tr("Install") : title.startsWith(tr("Launch")) ? tr("Launch") : tr("Run"));
   $("promptInput").value = opts.value || promptMemory.get(key) || "";
   $("promptInput").dataset.key = key;
   promptSecond = !!opts.second;
   $("promptField2").hidden = !promptSecond;
   $("promptInput2").required = promptSecond;
-  $("promptLabel2").textContent = opts.second?.label || "";
+  $("promptLabel2").textContent = tr(opts.second?.label) || "";
   $("promptInput2").value = opts.second?.value || "";
   promptCb = cb;
   const from = document.activeElement;

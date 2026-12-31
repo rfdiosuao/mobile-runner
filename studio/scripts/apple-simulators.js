@@ -35,7 +35,7 @@ function xField(label, input, help) {
   return el;
 }
 function xMessage(message = "", error = false) {
-  $("x86Status").textContent = message;
+  $("x86Status").textContent = error ? uiError(message) : message;
   $("x86Status").className = "x86-copy" + (error ? " x86-error" : "");
 }
 async function xRequest(op, parameters = {}) {
@@ -51,22 +51,22 @@ async function xHubDevicePage({ id, name }) {
   const { phones } = JSON.parse(await call("list_x86sim", { live: true }));
   const matches = phones.filter((p) => p.id === id || p.name === id);
   if (!id || matches.length !== 1 || matches[0].id !== id || matches[0].name !== name)
-    throw new Error("The device changed or its folder matches another name. Refresh Devices and check the profile names.");
+    throw new Error(tr("The device changed or its folder matches another name. Refresh Devices and check the profile names."));
   return "phone/" + encodeURIComponent(id);
 }
 async function xHub({ page = "", device } = {}) {
   // Reserve the window during the click, before a cold WSL start.
   const tab = window.open("about:blank", "_blank");
-  if (!tab) return xMessage("Allow pop-ups for Studio to open the local x86Sim hub.", true);
+  if (!tab) return xMessage(tr("Allow pop-ups for Studio to open the local x86Sim hub."), true);
   tab.opener = null;
-  tab.document.title = "Connecting to x86Sim…";
-  tab.document.body.textContent = "Connecting to the local x86Sim hub…";
+  tab.document.title = tr("Connecting to x86Sim…");
+  tab.document.body.textContent = tr("Connecting to the local x86Sim hub…");
   try {
     if (device) page = await xHubDevicePage(device);
     if (tab.closed) return;
     const { url } = await xRequest("hub");
     if (!/^http:\/\/127\.0\.0\.1:7380\/\?t=[a-f0-9]{16,128}$/i.test(url))
-      throw new Error("Invalid local hub address.");
+      throw new Error(tr("Invalid local hub address."));
     if (!tab.closed) tab.location.replace(url + "#/" + page);
   } catch (e) {
     tab.close();
@@ -74,7 +74,7 @@ async function xHub({ page = "", device } = {}) {
   }
 }
 function xFamily(model = "") {
-  return ["iPhone", "iPad", "Apple Watch", "Apple TV", "Apple Vision Pro"].find((f) => model?.startsWith(f)) || "Other";
+  return ["iPhone", "iPad", "Apple Watch", "Apple TV", "Apple Vision Pro"].find((f) => model?.startsWith(f)) || tr("Other");
 }
 function xPlatform(model) {
   return x86.inventory?.specs?.[model]?.platform ||
@@ -136,7 +136,7 @@ async function xShow(view, reload = false) {
   const container = $("x86View");
   container.replaceChildren();
   $("x86Body").scrollTop = 0;
-  xMessage("Reading x86Sim…");
+  xMessage(tr("Reading x86Sim…"));
   try {
     if (reload || x86.stale || !x86.inventory) {
       const data = JSON.parse(await call("list_x86sim"));
@@ -162,14 +162,14 @@ async function xShow(view, reload = false) {
   } catch (e) {
     if (epoch !== x86.epoch) return;
     xMessage(e.message, true);
-    container.append(xButton("Try again", () => xShow(view, true)));
+    container.append(xButton(tr("Try again"), () => xShow(view, true)));
   }
 }
 
 async function xCreateDevice(args, create, hint) {
   const epoch = x86.epoch;
   create.disabled = true;
-  hint.textContent = "Creating " + args.name + "…";
+  hint.textContent = tr("Creating ") + args.name + "…";
   try {
     const device = JSON.parse(await call("create_x86sim", args));
     if (xUsable(device)) setPref("lastX86Sim", device.name);
@@ -181,9 +181,9 @@ async function xCreateDevice(args, create, hint) {
       return xUse(device.name);
     }
     await xShow("Devices", true);
-    if (xDevice()) xMessage(device.name + " is ready to start.");
+    if (xDevice()) xMessage(device.name + tr(" is ready to start."));
   } catch (e) {
-    hint.textContent = e.message;
+    hint.textContent = uiError(e.message);
     create.disabled = false;
   }
 }
@@ -193,14 +193,14 @@ function xDevices(box) {
   const family = xNode("select"), model = xNode("select"), os = xNode("select");
   const info = xNode("div", "", "x86-copy x86-spec"), hint = xNode("span", "", "x86-copy");
   const name = xNode("input");
-  name.placeholder = "Device name";
+  name.placeholder = tr("Device name");
   name.autocomplete = "off";
-  const create = xButton("Create device", async () => {
+  const create = xButton(tr("Create device"), async () => {
     const args = { model: model.value, name: name.value.trim() || model.value };
     if (os.value) args.runtime = os.value;
     await xCreateDevice(args, create, hint);
   }, true);
-  const versions = xButton("Get runtimes", () => xShow("Versions"));
+  const versions = xButton(tr("Get runtimes"), () => xShow("Versions"));
   const families = [...new Set(models.map(xFamily))];
   xOptions(family, families.map((f) => [f, f + " · " + models.filter((m) => xFamily(m) === f).length]), x86.family);
   function updateModel() {
@@ -209,14 +209,14 @@ function xDevices(box) {
     name.placeholder = m;
     info.textContent = [platform, spec && (spec.width + " × " + spec.height + " " + spec.scale), spec?.identifier].filter(Boolean).join(" · ");
     const compatible = runtimes.filter((v) => v.startsWith(platform + " ") || (platform === "visionOS" && v.startsWith("xrOS ")));
-    xOptions(os, [["", "Automatic · compatible build"], ...compatible.map((r) => {
+    xOptions(os, [["", tr("Automatic · compatible build")], ...compatible.map((r) => {
       const build = r.match(/\b\d{2}[A-Z]\d+[a-zA-Z]?\b/)?.[0];
       return [build || r.split(" ")[1] || r, r];
     })]);
     create.disabled = os.disabled = !compatible.length;
     versions.classList.toggle("primary", !compatible.length);
     create.classList.toggle("primary", !!compatible.length);
-    hint.textContent = compatible.length ? "" : "Install a compatible " + platform + " runtime to create this simulator.";
+    hint.textContent = compatible.length ? "" : tr("Install a compatible ") + platform + tr(" runtime to create this simulator.");
   }
   family.onchange = () => {
     x86.family = family.value;
@@ -226,20 +226,20 @@ function xDevices(box) {
   model.onchange = updateModel;
   if (models.length) {
     family.onchange();
-    box.append(xNode("h3", "New simulator · " + models.length + " models", "x86-label"),
-      xField("Device family", family), xField("Model", model), info, xField("Runtime", os),
-      xField("Name", name, "Leave blank to use the model name."), hint, xBox("x86-row", create, versions),
+    box.append(xNode("h3", tr("New simulator · ") + models.length + tr(" models"), "x86-label"),
+      xField(tr("Device family"), family), xField(tr("Model"), model), info, xField(tr("Runtime"), os),
+      xField(tr("Name"), name, tr("Leave blank to use the model name.")), hint, xBox("x86-row", create, versions),
       ...hostCheck("x86sim"));
   } else {
-    box.append(xNode("p", "This engine did not provide a model catalog.", "x86-copy"));
+    box.append(xNode("p", tr("This engine did not provide a model catalog."), "x86-copy"));
   }
   xFirmwareSection(box, specs);
-  box.append(xNode("h3", "Saved devices · " + phones.length, "x86-label"));
-  if (!phones.length) box.append(xNode("p", "Create a simulator above to add it here.", "x86-copy"));
+  box.append(xNode("h3", tr("Saved devices · ") + phones.length, "x86-label"));
+  if (!phones.length) box.append(xNode("p", tr("Create a simulator above to add it here."), "x86-copy"));
   for (const d of phones) {
     const card = xCard(d.name);
     const controls = xButton("Controls", () => { x86.selection = d.name; return xShow("Controls"); });
-    const start = xButton(x86.picker ? "Use device" : card ? "Show screen" : "Start in Studio", async () => {
+    const start = xButton(x86.picker ? tr("Use device") : card ? tr("Show screen") : tr("Start in Studio"), async () => {
       if (x86.picker) return xUse(d.name);
       if (phone.matches) $("x86Dialog").close();
       if (card) return selectDevice(card.target, true);
@@ -250,27 +250,27 @@ function xDevices(box) {
     }, true);
     start.disabled = !xUsable(d) || starting.has(d.name) || (!!card && !!x86.picker);
     box.append(xBox("x86-stack", xNode("strong", d.name, "x86-label"),
-      xNode("span", [d.model, d.os, d.unavailable || (!d.installed && "Missing runtime")].filter(Boolean).join(" · "), "x86-copy"),
-      xBox("x86-row", start, controls, xButton("Open in hub ↗", () => xHub({ device: d })))));
+      xNode("span", [d.model, d.os, d.unavailable || (!d.installed && tr("Missing runtime"))].filter(Boolean).join(" · "), "x86-copy"),
+      xBox("x86-row", start, controls, xButton(tr("Open in hub ↗"), () => xHub({ device: d })))));
   }
-  box.append(xNode("h3", "Local hub", "x86-label"),
-    xBox("x86-row", ...[["Setup","setup"],["Settings","settings"],["Pre-translate","aot"],["Develop","develop"]]
+  box.append(xNode("h3", tr("Local hub"), "x86-label"),
+    xBox("x86-row", ...[[tr("Setup"),"setup"],[tr("Settings"),"settings"],[tr("Pre-translate"),"aot"],[tr("Develop"),"develop"]]
       .map(([label, page]) => xButton(label + " ↗", () => xHub({ page })))));
 }
 
 function xConfirmDownload({title, context, key, button, lines, request, refresh}) {
   const epoch = x86.epoch;
-  confirmSheet({ title, context, action: "Download", lines, run: async () => {
+  confirmSheet({ title, context, action: tr("Download"), lines, run: async () => {
     if (x86.downloading || epoch !== x86.epoch) return;
     x86.downloading = key;
     button.disabled = true;
-    $("x86Download").textContent = "Downloading " + context + "…";
+    $("x86Download").textContent = tr("Downloading ") + context + "…";
     try {
       await request();
-      $("x86Download").textContent = context + " installed.";
+      $("x86Download").textContent = context + tr(" installed.");
       x86.stale = true;
     } catch (e) {
-      $("x86Download").textContent = e.message;
+      $("x86Download").textContent = uiError(e.message);
     } finally {
       x86.downloading = "";
       if (!$("x86Dialog").open) return;
@@ -283,12 +283,12 @@ function xConfirmDownload({title, context, key, button, lines, request, refresh}
 function xVersions(box, runtimes) {
   const platforms = { ios:"iOS & iPadOS", watchos:"watchOS", tvos:"tvOS", xros:"visionOS" };
   const select = xNode("select"), build = xNode("select"), meta = xNode("div", "", "x86-spec x86-copy");
-  const download = xButton("Download", () => {
+  const download = xButton(tr("Download"), () => {
     const row = runtimes.find((r) => r.build === build.value);
     if (!row || row.downloaded || x86.downloading) return;
     xConfirmDownload({
-      title: "Download this runtime?", context: row.name, key: row.build, button: download,
-      lines: ["x86Sim will download build " + row.build + " from Apple" + (row.gb ? " (" + row.gb + " GB)" : "") + ". Allow additional space for extraction."],
+      title: tr("Download this runtime?"), context: row.name, key: row.build, button: download,
+      lines: [tr("x86Sim will download build ") + row.build + tr(" from Apple") + (row.gb ? " (" + row.gb + tr(" GB)") : "") + tr(". Allow additional space for extraction.")],
       request: () => xRequest("fetch", { build: row.build }),
       refresh: () => xShow("Versions", true),
     });
@@ -298,18 +298,18 @@ function xVersions(box, runtimes) {
   xOptions(select, keys.map((k) => [k, platforms[k] || k]), platform === "visionos" ? "xros" : platform);
   build.onchange = () => {
     const row = runtimes.find((r) => r.build === build.value);
-    meta.textContent = row ? [row.name, row.gb && (row.gb + " GB"), row.downloaded ? "Installed" : "Available"].filter(Boolean).join(" · ") : "No available runtime.";
+    meta.textContent = row ? [row.name, row.gb && (row.gb + " GB"), row.downloaded ? tr("Installed") : tr("Available")].filter(Boolean).join(" · ") : tr("No available runtime.");
     download.disabled = !row || row.downloaded || !!x86.downloading;
   };
   select.onchange = () => {
     const matches = runtimes.filter((r) => r.platform === select.value).reverse();
-    xOptions(build, matches.map((r) => [r.build, [r.version, r.beta && "beta", r.build, r.downloaded && "Installed"].filter(Boolean).join(" · ")]));
+    xOptions(build, matches.map((r) => [r.build, [r.version, r.beta && "beta", r.build, r.downloaded && tr("Installed")].filter(Boolean).join(" · ")]));
     build.onchange();
   };
   select.onchange();
-  box.append(xNode("h3", "Simulator runtimes", "x86-label"), xField("Platform", select), xField("Version and build", build), meta,
-    xBox("x86-row", download, xButton("Manage versions ↗", () => xHub({ page: "versions" }))),
-    xNode("p", "Use the hub to follow downloads, remove versions and manage translation caches.", "x86-copy"),
-    xNode("h3", "Installed", "x86-label"), xNode("div", (x86.inventory.runtimes || []).join(" · ") || "No installed runtimes.", "x86-copy"),
-    xButton("Back to devices", () => xShow("Devices", true)));
+  box.append(xNode("h3", tr("Simulator runtimes"), "x86-label"), xField(tr("Platform"), select), xField(tr("Version and build"), build), meta,
+    xBox("x86-row", download, xButton(tr("Manage versions ↗"), () => xHub({ page: "versions" }))),
+    xNode("p", tr("Use the hub to follow downloads, remove versions and manage translation caches."), "x86-copy"),
+    xNode("h3", tr("Installed"), "x86-label"), xNode("div", (x86.inventory.runtimes || []).join(" · ") || tr("No installed runtimes."), "x86-copy"),
+    xButton(tr("Back to devices"), () => xShow("Devices", true)));
 }

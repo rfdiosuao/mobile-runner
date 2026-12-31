@@ -37,8 +37,8 @@ function catalogItems() {
       sub: dev.avd || dev.serial + " · " + dev.state,
       hint: [dev.serial, meta?.summary].filter(Boolean).join(" · "),
       tag: dev.serial,
-      engine: "Connected over ADB",
-      action: "Connect",
+      engine: tr("Connected over ADB"),
+      action: tr("Connect"),
       run: (label) =>
         startDevice(
           "attach_android",
@@ -66,10 +66,10 @@ function catalogItems() {
       sub:
         [meta?.model, meta?.image_label || version].filter(Boolean).join(" · ") ||
         "Android",
-      hint: [avd, meta?.summary, isAutomatedTestDevice(avd) && ATD_PREVIEW_NOTE].filter(Boolean).join(" · "),
+      hint: [avd, meta?.summary, isAutomatedTestDevice(avd) && tr(ATD_PREVIEW_NOTE)].filter(Boolean).join(" · "),
       tag: avd,
-      engine: isAutomatedTestDevice(avd) ? "Android ATD · UI tests" : "Android emulator",
-      action: "Start",
+      engine: isAutomatedTestDevice(avd) ? tr("Android ATD · UI tests") : tr("Android emulator"),
+      action: tr("Start"),
       run: (label) =>
         startDevice("start_android", { avd, target: nextName("android") }, avd, label),
     });
@@ -84,8 +84,8 @@ function catalogItems() {
       sub: "iOS " + sim.version + " · Xcode",
       hint: sim.udid,
       tag: sim.udid,
-      engine: "Simulator · Xcode",
-      action: "Start",
+      engine: tr("Simulator · Xcode"),
+      action: tr("Start"),
       run: (label) => startDevice("start_ios", { udid: sim.udid, target: nextName("connect_ios") }, sim.device, label),
     });
   }
@@ -103,8 +103,8 @@ function catalogItems() {
       sub: vm.ios_version ? "iOS " + vm.ios_version : "iPhone · vphone",
       hint: [vm.path, vm.summary].filter(Boolean).join(" · "),
       tag: vm.name,
-      engine: "iPhone VM · vphone",
-      action: "Start",
+      engine: tr("iPhone VM · vphone"),
+      action: tr("Start"),
       run: (label) =>
         startDevice("boot_vphone", { path: vm.path, target: nextName("vphone") }, vm.name, label),
     });
@@ -126,12 +126,12 @@ function catalogItems() {
       name: storedName("x86sim:" + phone) || phone,
       ios: true,
       x86sim: true,
-      version: model ? xPlatform(model) : "Simulator",
+      version: model ? xPlatform(model) : tr("Simulator"),
       sub: model ? model + " · x86Sim" : $("x86simBackend").textContent,
       hint: [phone, $("x86simBackend").textContent].join(" · "),
       tag: phone,
       engine: $("x86simBackend").textContent,
-      action: "Start",
+      action: tr("Start"),
       run: (label) => startDevice("start_ios", { x86sim: phone, target: nextName("start_ios") }, phone, label),
     });
   }
@@ -144,7 +144,7 @@ function catalogItems() {
   const shown = new Set([...adb, ...saved].map((item) => item.startKey));
   for (const name of starting)
     if (!shown.has(name))
-      running.push({ kind: "starting", startKey: name, name, sub: "Starting…", version: "" });
+      running.push({ kind: "starting", startKey: name, name, sub: tr("Starting…"), version: "" });
   // R2-01: an agent's start takes its saved device's row (no Start there)
   // or gets a row of its own.
   const claimed = new Set();
@@ -198,17 +198,17 @@ function catalogRow(item, duplicate) {
   const held = !!c && holds.has(c.target);
   row.classList.toggle("held", held);
   row.querySelector(".dev-held").hidden = !held;
-  if (held) row.title += " · You are in control. Agents are paused on this device.";
+  if (held) row.title += tr(" · You are in control. Agents are paused on this device.");
   if (item.sleeping) row.title += " · " + sleepTip();
-  if (item.awake) row.title += " · Kept awake";
+  if (item.awake) row.title += tr(" · Kept awake");
   if (foreign)
-    row.title = [item.name, foreign.target, (who || "Something") + (foreign.busy ? " is using this device" : " is starting this device")]
+    row.title = [item.name, foreign.target, (who || tr("Something")) + (foreign.busy ? tr(" is using this device") : tr(" is starting this device"))]
       .join(" · ");
-  const status = (queued ? "queued, number " + queued.at : foreign?.busy ? "busy" : pending ? "starting" : item.sleeping ? "sleeping" : item.paused ? "paused" : item.version || "") +
-    (who ? " by " + who : "");
-  const role = c ? "agent ID " + c.target
-    : item.kind === "adb" ? "connected, not in use yet" : item.kind === "saved" ? "ready to start" : "";
-  main.dataset.label = [item.name, status, held ? "you are in control" : "", role].filter(Boolean).join(", ");
+  const status = (queued ? tr("queued, number ") + queued.at : foreign?.busy ? tr("busy") : pending ? tr("starting") : item.sleeping ? tr("sleeping") : item.paused ? tr("paused") : item.version || "") +
+    (who ? tr(" by ") + who : "");
+  const role = c ? tr("agent ID ") + c.target
+    : item.kind === "adb" ? tr("connected, not in use yet") : item.kind === "saved" ? tr("ready to start") : "";
+  main.dataset.label = [item.name, status, held ? tr("you are in control") : "", role].filter(Boolean).join(", ");
   main.setAttribute("aria-label", main.dataset.label);
   if (c) main.setAttribute("aria-current", String(c.target === selectedTarget));
   const icon = row.querySelector(".dev-ico");
@@ -224,7 +224,7 @@ function catalogRow(item, duplicate) {
     tag.hidden = false;
     row.querySelector(".dev-meta").classList.add("tagged");
   }
-  row.querySelector(".dev-sub").textContent = pending ? "Starting…" : item.sub;
+  row.querySelector(".dev-sub").textContent = pending ? tr("Starting…") : item.sub;
   const version = row.querySelector(".dev-ver");
   if (foreign) {
     // The sidebar is narrow: the violet pill and the row's tooltip say who.
@@ -233,28 +233,28 @@ function catalogRow(item, duplicate) {
     if (who) version.title = foreignState(foreign) + " · " + who;
   } else if (queued) {
     version.className = "pill";
-    version.textContent = "Queued · #" + queued.at;
+    version.textContent = tr("Queued · #") + queued.at;
   } else if (pending) {
     // R2-02: Studio's own start is neutral; violet is an agent's.
     version.className = "pill";
-    version.textContent = "Starting…";
+    version.textContent = tr("Starting…");
   } else if (item.sleeping) {
     version.className = "pill sleeping";
-    version.textContent = "Sleeping";
+    version.textContent = tr("Sleeping");
   } else if (item.paused) {
     version.className = "pill";
-    version.textContent = "Paused";
+    version.textContent = tr("Paused");
   } else version.textContent = item.version || "";
   const actions = row.querySelector(".row-actions");
   if (c) {
     // C20: a running test owns the device. The row's Stop says so where
     // the card's note may be out of sight (the drawer covers it on a phone).
-    const stop = rowButton("stop", c.testing ? c.stopLabel + " · A test is running on this device" : c.stopLabel, () => c.stop());
+    const stop = rowButton("stop", c.testing ? c.stopLabel + tr(" · A test is running on this device") : c.stopLabel, () => c.stop());
     stop.disabled = !!c.testing;
     actions.append(
-      rowButton("rename", "Rename", () => startRename(c.target, "row")),
+      rowButton("rename", tr("Rename"), () => startRename(c.target, "row")),
       stop,
-      rowButton("more", "More actions", () => c.openMenu()),
+      rowButton("more", tr("More actions"), () => c.openMenu()),
     );
     row.onclick = (e) => {
       // Keyboard focus follows the pointer, so F2 renames this row.
@@ -374,13 +374,16 @@ function renderCatalog() {
   renderDeviceTabs();
   markPresence();
 }
-const homeX86 = pickRow({
-  icon: "apple", title: "Apple simulators · x86Sim",
-  sub: "Choose or create a simulator to run here", action: "Choose",
-  run: () => openX86("Devices", "", null, homeX86),
-});
-homeX86.id = "homeX86";
-homeX86.setAttribute("aria-controls", "x86Dialog");
+function homeX86Row() {
+  const homeX86 = pickRow({
+    icon: "apple", title: tr("Apple simulators · x86Sim"),
+    sub: tr("Choose or create a simulator to run here"), action: tr("Choose"),
+    run: () => openX86("Devices", "", null, homeX86),
+  });
+  homeX86.id = "homeX86";
+  homeX86.setAttribute("aria-controls", "x86Dialog");
+  return homeX86;
+}
 // Give x86Sim its own place even when an iPhone VM is also installed.
 function renderEmpty() {
   const pool = lastCatalog.saved;
@@ -398,10 +401,10 @@ function renderEmpty() {
     : !scanned ? tr("Start a device") : firstRun ? tr("Set up your first device") : tr("Start a device");
   $("emptyLead").textContent = scanFailed
     ? scanRunner
-      ? "Mobile Runner is running, but listing devices failed" +
-        (/adb/i.test(scanError) && /did not respond|not responding|timed out/i.test(scanError) ? " (adb did not respond)" : "") +
-        ". Check the Android tools in Setup, then try again."
-      : "Mobile Runner could not list devices. Make sure it is still running, then try again."
+      ? tr("Mobile Runner is running, but listing devices failed") +
+        (/adb/i.test(scanError) && /did not respond|not responding|timed out/i.test(scanError) ? tr(" (adb did not respond)") : "") +
+        tr(". Check the Android tools in Setup, then try again.")
+      : tr("Mobile Runner could not list devices. Make sure it is still running, then try again.")
     : !scanned
       ? tr("Checking this computer…")
       : firstRun
@@ -426,7 +429,7 @@ function renderEmpty() {
     if (scanFailed && scanError) {
       const detail = document.createElement("p");
       detail.className = "empty-error";
-      detail.textContent = scanError;
+      detail.textContent = uiError(scanError);
       quick.append(detail);
     }
     return;
@@ -451,7 +454,7 @@ function renderEmpty() {
       pending: starting.has(item.startKey),
       run: () => item.run(),
     }));
-  if (discovered.x86sim && !simulator) quick.append(homeX86);
+  if (discovered.x86sim && !simulator) quick.append(homeX86Row());
   if (pair)
     quick.append(pickRow({
       icon: "phone", title: tr("Android and iPhone together"), sub: tr("Start one of each, side by side"),

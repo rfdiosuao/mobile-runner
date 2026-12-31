@@ -15,7 +15,7 @@ function attachCardInspector(c, { view, hudAction, point, cmd, setNote }) {
     hud.dataset.hud = "";
     hud.tabIndex = 0;
     hud.setAttribute("role", "group");
-    hud.setAttribute("aria-roledescription", "element inspector");
+    hud.setAttribute("aria-roledescription", tr("element inspector"));
     hud.innerHTML = '<svg class="hud" aria-hidden="true" preserveAspectRatio="none"></svg>' +
       '<div class="hud-pill" aria-hidden="true" hidden><span class="hud-role"></span><span class="hud-name"></span></div>' +
       '<div class="hud-list" hidden><p class="hud-list-head"></p><div class="hud-items"></div></div>';
@@ -53,7 +53,7 @@ function attachCardInspector(c, { view, hudAction, point, cmd, setNote }) {
     hudBar = document.createElement("div");
     hudBar.className = "inspect-bar";
     hudBar.setAttribute("role", "toolbar");
-    hudBar.setAttribute("aria-label", "Inspector");
+    hudBar.setAttribute("aria-label", tr("Inspector"));
     hudBar.hidden = true;
     const ico = document.createElement("span");
     ico.className = "ib-ico";
@@ -62,12 +62,12 @@ function attachCardInspector(c, { view, hudAction, point, cmd, setNote }) {
     const text = document.createElement("span");
     text.className = "ib-text";
     text.setAttribute("aria-live", "polite");
-    const again = iconBtn("refresh", "Read the screen again", () => readElements(), "ib-refresh");
+    const again = iconBtn("refresh", tr("Read the screen again"), () => readElements(), "ib-refresh");
     const done = document.createElement("button");
     done.type = "button";
     done.className = "btn sm ib-done";
-    done.textContent = "Done";
-    done.title = "Stop inspecting (Esc)";
+    done.textContent = tr("Done");
+    done.title = tr("Stop inspecting (Esc)");
     done.onclick = () => c.stopInspect(true);
     hudBar.append(ico, text, again, done);
     el.append(hudBar);
@@ -95,16 +95,16 @@ function attachCardInspector(c, { view, hudAction, point, cmd, setNote }) {
     items.replaceChildren();
     if (!listed) return;
     list.querySelector(".hud-list-head").textContent = !ins.elements.length
-      ? "No elements on this screen."
-      : ins.w ? "This device lists its elements without their place on the screen. Choose one to use it in a test."
-        : "Choose an element to use it in a test.";
+      ? tr("No elements on this screen.")
+      : ins.w ? tr("This device lists its elements without their place on the screen. Choose one to use it in a test.")
+        : tr("Choose an element to use it in a test.");
     ins.elements.forEach((e, i) => {
       const b = document.createElement("button");
       b.type = "button";
       b.className = "hud-item";
       const role = document.createElement("span");
       role.className = "hud-role";
-      role.textContent = e.role || "Element";
+      role.textContent = e.role || tr("Element");
       const name = document.createElement("span");
       name.className = "hud-name";
       name.textContent = hudName(e);
@@ -133,7 +133,7 @@ function attachCardInspector(c, { view, hudAction, point, cmd, setNote }) {
     hot.setAttribute("y", String(y));
     hot.setAttribute("width", String(w));
     hot.setAttribute("height", String(h));
-    pill.querySelector(".hud-role").textContent = e.role || "Element";
+    pill.querySelector(".hud-role").textContent = e.role || tr("Element");
     pill.querySelector(".hud-name").textContent = hudName(e);
     // Percentages of the screen, so the pill follows the card's size.
     const below = y / ins.h < 0.07;
@@ -143,22 +143,22 @@ function attachCardInspector(c, { view, hudAction, point, cmd, setNote }) {
     pill.style.setProperty("--r", (((ins.w - x - w) / ins.w) * 100).toFixed(2) + "%");
     pill.style.setProperty("--y", ((((below ? y + h : y)) / ins.h) * 100).toFixed(2) + "%");
     pill.hidden = false;
-    if (byKey) announce((e.role || "Element") + " · " + hudName(e));
+    if (byKey) announce((e.role || tr("Element")) + " · " + hudName(e));
   }
   function paintHudBar() {
     const n = ins.elements.length;
     const boxes = ins.order.length;
-    hudBar.querySelector(".ib-text").textContent = ins.loading ? "Reading the screen…"
+    hudBar.querySelector(".ib-text").textContent = ins.loading ? tr("Reading the screen…")
       : ins.error ? ins.error
-        : !n ? "No elements"
-          : (boxes || n) + ((boxes || n) === 1 ? " element" : " elements") +
-            (ins.more ? " (first 500)" : "") + (ins.stale ? " · screen changed" : "");
+        : !n ? tr("No elements")
+          : (boxes || n) + ((boxes || n) === 1 ? tr(" element") : tr(" elements")) +
+            (ins.more ? tr(" (first 500)") : "") + (ins.stale ? tr(" · screen changed") : "");
     hudBar.classList.toggle("stale", ins.stale);
     hudBar.querySelector(".ib-refresh").disabled = ins.loading;
     hud.classList.toggle("loading", ins.loading);
     hud.classList.toggle("stale", ins.stale);
-    hud.setAttribute("aria-label", "Elements on " + displayName(c) + ". " +
-      (boxes ? "Arrow keys move between them, Enter opens actions, Escape stops." : "Escape stops."));
+    hud.setAttribute("aria-label", tr("Elements on ") + displayName(c) + ". " +
+      (boxes ? tr("Arrow keys move between them, Enter opens actions, Escape stops.") : tr("Escape stops.")));
   }
   async function readElements() {
     const seq = ++ins.seq;
@@ -182,7 +182,7 @@ function attachCardInspector(c, { view, hudAction, point, cmd, setNote }) {
     }
     ins.loading = false;
     if (!pages.length) {
-      ins.error = "Couldn't read the screen";
+      ins.error = tr("Couldn't read the screen");
       ins.elements = [];
       ins.order = [];
     } else {
@@ -234,13 +234,13 @@ function attachCardInspector(c, { view, hudAction, point, cmd, setNote }) {
     const tapText = hudText(e, engine, "tap");
     const waitText = hudText(e, engine, "wait");
     const text = tapText || waitText;
-    const reason = (t) => e.secure ? "A secure field has no label a step can match."
-      : !t ? (hudText(e) ? "This element has no label or ID this device can match."
-        : "This element has no text, label or ID a step can match.")
-        : e.clipped && t.endsWith("…") ? "This label is clipped, so a step can't match it exactly." : "";
+    const reason = (t) => e.secure ? tr("A secure field has no label a step can match.")
+      : !t ? (hudText(e) ? tr("This element has no label or ID this device can match.")
+        : tr("This element has no text, label or ID a step can match."))
+        : e.clipped && t.endsWith("…") ? tr("This label is clipped, so a step can't match it exactly.") : "";
     const tapWhy = reason(tapText), waitWhy = reason(waitText);
     const why = tapWhy && waitWhy ? tapWhy
-      : tapWhy ? "A tap on this device needs an element ID. Wait for and Expect can use this element."
+      : tapWhy ? tr("A tap on this device needs an element ID. Wait for and Expect can use this element.")
         : waitWhy;
     hudMenu.anchor = anchor || null;
     const head = document.createElement("div");
@@ -248,7 +248,7 @@ function attachCardInspector(c, { view, hudAction, point, cmd, setNote }) {
     head.id = "hudHead" + target.replace(/[^A-Za-z0-9_-]/g, "_");
     const role = document.createElement("span");
     role.className = "hud-role";
-    role.textContent = e.role || "Element";
+    role.textContent = e.role || tr("Element");
     const name = document.createElement("span");
     name.className = "hud-name";
     name.textContent = hudName(e);
@@ -270,12 +270,12 @@ function attachCardInspector(c, { view, hudAction, point, cmd, setNote }) {
       };
       return b;
     };
-    const busy = matrixBusy ? "A test is running. Add steps when it finishes." : "";
+    const busy = matrixBusy ? tr("A test is running. Add steps when it finishes.") : "";
     const rows = [
-      item("Add as Tap step", () => addInspectStep(target, "tap", tapText), tapWhy || busy, true),
-      item("Add as Wait for", () => addInspectStep(target, "before", waitText), waitWhy || busy, true),
-      item("Add as Expect", () => addInspectStep(target, "expect", waitText), waitWhy || busy, true),
-      item("Copy label", () => copyText(text || hudName(e)), e.secure),
+      item(tr("Add as Tap step"), () => addInspectStep(target, "tap", tapText), tapWhy || busy, true),
+      item(tr("Add as Wait for"), () => addInspectStep(target, "before", waitText), waitWhy || busy, true),
+      item(tr("Add as Expect"), () => addInspectStep(target, "expect", waitText), waitWhy || busy, true),
+      item(tr("Copy label"), () => copyText(text || hudName(e)), e.secure),
     ];
     // A11Y-08: nothing to do with it (a secure field): no menu of disabled
     // items; the reason is said and shown in the bar under the screen.
@@ -321,8 +321,8 @@ function attachCardInspector(c, { view, hudAction, point, cmd, setNote }) {
   c.toggleInspect = () => (ins.on ? c.stopInspect(true) : startInspect());
   function startInspect() {
     if (view.disposed || ins.on) return;
-    if (c.testing) return setNote("A test is running on this device.", true);
-    if (!c.screenReady) return setNote("Install and launch an app first.", true);
+    if (c.testing) return setNote(tr("A test is running on this device."), true);
+    if (!c.screenReady) return setNote(tr("Install and launch an app first."), true);
     if (!hud) buildHud();
     ins.on = c.inspecting = true;
     el.classList.add("inspecting");
@@ -331,7 +331,7 @@ function attachCardInspector(c, { view, hudAction, point, cmd, setNote }) {
     hudAction?.setAttribute("aria-checked", "true");
     readElements();
     hud.focus({ preventScroll: true });
-    announce("Inspecting " + displayName(c) + ". Point at an element to name it; click it to add it to a test. Escape stops.");
+    announce(tr("Inspecting ") + displayName(c) + tr(". Point at an element to name it; click it to add it to a test. Escape stops."));
   }
   c.stopInspect = (focusBack) => {
     if (!ins.on) return;

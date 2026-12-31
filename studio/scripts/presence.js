@@ -15,7 +15,7 @@ function renderPresence() {
     if (!actor) presenceSaid.delete(c.target);
     else if (presenceSaid.get(c.target) !== actor) {
       presenceSaid.set(c.target, actor);
-      announce(actorName(actor) + " is using " + displayName(c) + ".");
+      announce(actorName(actor) + tr(" is using ") + displayName(c) + ".");
     }
   }
   markPresence();
@@ -29,7 +29,7 @@ function markPresence() {
     // The violet dot is not the only cue: the row's name says it too.
     const main = row.querySelector(".dev-main");
     const base = main.dataset.label;
-    if (base) main.setAttribute("aria-label", base + (agent ? ", " + actorName(agent.actor) + " is using it" : ""));
+    if (base) main.setAttribute("aria-label", base + (agent ? ", " + actorName(agent.actor) + tr(" is using it") : ""));
   }
   markTabPresence();
 }
@@ -52,12 +52,12 @@ function markTabPresence() {
     const c = cards.get(target);
     const name = c ? displayName(c) : target;
     const state = held
-      ? "You are in control. Agents are paused on this device."
-      : agent ? actorName(agent.actor) + (agent.running ? " is using this device" : " just used this device") : "";
+      ? tr("You are in control. Agents are paused on this device.")
+      : agent ? actorName(agent.actor) + (agent.running ? tr(" is using this device") : tr(" just used this device")) : "";
     // I2-3: Sleeping (the idle monitor paused it) or Paused (by hand).
-    const rest = c?.paused ? (c.sleeping ? "Sleeping, wakes on your next action" : "Paused") : "";
+    const rest = c?.paused ? (c.sleeping ? tr("Sleeping, wakes on your next action") : tr("Paused")) : "";
     tab.title = [name, target, state, rest].filter(Boolean).join(" · ");
-    const spoken = [held ? state : agent ? "used by " + actorName(agent.actor) : "", rest]
+    const spoken = [held ? state : agent ? tr("used by ") + actorName(agent.actor) : "", rest]
       .filter(Boolean).map((s) => s.charAt(0).toLowerCase() + s.slice(1));
     if (spoken.length) tab.setAttribute("aria-label", [name, ...spoken].join(", "));
     else tab.removeAttribute("aria-label");
@@ -85,9 +85,9 @@ function renderPresenceBar() {
   const { c, agent } = found;
   bar.classList.toggle("live", !!agent.running);
   $("presenceBarWho").textContent = actorName(agent.actor);
-  $("presenceBarVerb").textContent = agent.running ? " is using " : " just used ";
+  $("presenceBarVerb").textContent = agent.running ? tr(" is using ") : tr(" just used ");
   $("presenceBarName").textContent = displayName(c);
-  $("presenceBarText").title = actorName(agent.actor) + (agent.running ? " is using " : " just used ") +
+  $("presenceBarText").title = actorName(agent.actor) + (agent.running ? tr(" is using ") : tr(" just used ")) +
     displayName(c) + " (" + c.target + "): " + (agent.summary || agent.tool);
   $("presenceBarTake").hidden = !canControl();
 }
@@ -101,13 +101,13 @@ $("presenceBarTake").onclick = () => {
 };
 function agentTooltip() {
   const now = serverNow();
-  const lines = activity.agents.map((a) => actorName(a.actor) + " · last seen " + agoText(now - a.seen));
+  const lines = activity.agents.map((a) => actorName(a.actor) + tr(" · last seen ") + agoText(now - a.seen));
   const last = activity.events.findLast((e) => isAgent(e.actor));
   if (last) {
     const where = eventTargets(last).join(", ");
-    lines.push("Last activity " + agoText(now - last.ts) + ": " + (last.summary || last.tool) + (where ? " on " + where : ""));
+    lines.push(tr("Last activity ") + agoText(now - last.ts) + ": " + (last.summary || last.tool) + (where ? tr(" on ") + where : ""));
   }
-  lines.push("Click to show the activity.");
+  lines.push(tr("Click to show the activity."));
   return lines.join("\n");
 }
 // R2-16: "Connected" only while the agent's last request is recent (or a
@@ -121,7 +121,7 @@ function renderAgentStatus() {
   const busy = agents.length > 0 && activity.running.some((r) => isAgent(r.actor));
   $("activityLive").hidden = !busy;
   // SEC-A11Y-03: one announcement when the first agent shows up.
-  if (agents.length && !agentsSaid) announce(actorName(agents[0].actor) + " connected.");
+  if (agents.length && !agentsSaid) announce(actorName(agents[0].actor) + tr(" connected."));
   agentsSaid = agents.length;
   if (!agents.length) {
     $("mcpRowLabel").textContent = tr("Connect an AI agent");
@@ -136,8 +136,8 @@ function renderAgentStatus() {
   const more = agents.length > 1 ? " +" + (agents.length - 1) : "";
   $("mcpRowLabel").textContent = tr("AI agent");
   label.textContent = recent
-    ? "Connected · " + actorName(first.actor) + more
-    : actorName(first.actor) + more + " · active " + agoText(serverNow() - first.seen);
+    ? tr("Connected · ") + actorName(first.actor) + more
+    : actorName(first.actor) + more + tr(" · active ") + agoText(serverNow() - first.seen);
   label.className = "badge agent" + (busy ? " busy" : recent ? "" : " idle");
   label.dataset.agentStatus = busy ? "working" : recent ? "connected" : "idle";
   $("copyMcp").title = agentTooltip();
@@ -164,7 +164,7 @@ function onFreshEvents(fresh, first) {
     // SEC-A11Y-03: each refused agent call is said once.
     if (e.blocked && isAgent(e.actor)) {
       const where = eventTargets(e).map(targetLabel).join(", ");
-      announce("Blocked " + actorName(e.actor) + (where ? " on " + where : "") + ": " + (e.summary || e.tool) + ".");
+      announce(tr("Blocked ") + actorName(e.actor) + (where ? tr(" on ") + where : "") + ": " + (e.summary || e.tool) + ".");
     }
     if (!isAgent(e.actor) || !e.ok || e.x === null || e.y === null || now - e.ts > GHOST_MAX_AGE_MS) continue;
     cards.get(e.target)?.ghost(e);

@@ -148,7 +148,7 @@ function attachCardPreview(c, { view, setNote, updateHeading, hasCommands }) {
     };
     img.onerror = () => {
       previous = null;
-      setNote("The last screenshot could not be shown", true);
+      setNote(tr("The last screenshot could not be shown"), true);
       note.dataset.failedShot = "true";
       c.schedule();
     };

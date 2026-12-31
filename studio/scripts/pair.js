@@ -2,10 +2,10 @@
 // ------------------------------------------------------------ iPhone VM guide
 function showVphoneAssistant() {
   const rows = [
-    ["Launcher", discovered.vphone ? "Installed" : "Not installed. Run mobile-runner setup ios.", discovered.vphone ? discovered.vphonePath : ""],
-    ["VMs found", discovered.vms.length ? discovered.vms.map((v) => v.name).join(", ") : "None yet (a folder containing Disk.img)",
+    [tr("Launcher"), discovered.vphone ? tr("Installed") : tr("Not installed. Run mobile-runner setup ios."), discovered.vphone ? discovered.vphonePath : ""],
+    [tr("VMs found"), discovered.vms.length ? discovered.vms.map((v) => v.name).join(", ") : tr("None yet (a folder containing Disk.img)"),
       discovered.vms.map((v) => v.path).join("\n")],
-    ["Protocol", "vphoned, native (AF_VSOCK, Unix or TCP)", ""],
+    [tr("Protocol"), tr("vphoned, native (AF_VSOCK, Unix or TCP)"), ""],
   ];
   const list = $("vphoneStatus");
   list.replaceChildren();
@@ -24,7 +24,7 @@ function showVphoneAssistant() {
     list.append(row);
   }
   $("linuxVphoneHint").hidden = !discovered.linux;
-  $("linuxVphoneHint").textContent = discovered.linux ? linuxVphoneHint : "";
+  $("linuxVphoneHint").textContent = discovered.linux ? tr(linuxVphoneHint) : "";
   $("vphoneCheck").replaceChildren(...hostCheck("vphone"));
   openPanel("vphoneDialog", $("setupIphone"));
 }
@@ -80,18 +80,18 @@ function updatePairHint() {
   const x86sim = $("pairIos").value === "x86sim";
   const isim = $("pairIos").value === "isim";
   const issues = [];
-  if (!discovered.avds.length) issues.push("Create an AVD with mobile-runner setup android.");
+  if (!discovered.avds.length) issues.push(tr("Create an AVD with mobile-runner setup android."));
   if (!$("pairIos").value)
     issues.push(discovered.localIos === "simulator"
-      ? "Install an iOS Simulator in Xcode and run mobile-runner setup ios."
-      : "Prepare a local vphone VM or configure x86Sim or isim in Setup.");
-  if (x86sim && !$("pairPhone").value.trim()) issues.push("Enter a saved x86Sim device name.");
-  let hint = "Android uses a disposable copy. Changes on iOS persist. Each device gets its own agent ID.";
-  if (isim) hint = isimHint;
+      ? tr("Install an iOS Simulator in Xcode and run mobile-runner setup ios.")
+      : tr("Prepare a local vphone VM or configure x86Sim or isim in Setup."));
+  if (x86sim && !$("pairPhone").value.trim()) issues.push(tr("Enter a saved x86Sim device name."));
+  let hint = tr("Android uses a disposable copy. Changes on iOS persist. Each device gets its own agent ID.");
+  if (isim) hint = tr(isimHint);
   if (!$("pairDisposable").disabled) {
-    hint = $("pairDisposable").checked ? "Android also runs in a temporary copy. " + disposableHint
-      : "Android uses a disposable copy. Changes on iOS persist. Choose a temporary copy to keep the original iPhone disk read-only.";
-    if (discovered.linux) hint += " " + linuxVphoneHint;
+    hint = $("pairDisposable").checked ? tr("Android also runs in a temporary copy. ") + tr(disposableHint)
+      : tr("Android uses a disposable copy. Changes on iOS persist. Choose a temporary copy to keep the original iPhone disk read-only.");
+    if (discovered.linux) hint += " " + tr(linuxVphoneHint);
   }
   $("pairHint").textContent = issues.join(" ") || hint;
   $("submitPair").disabled = !!issues.length;
@@ -139,12 +139,12 @@ $("pairForm").onsubmit = async (e) => {
   startKeys.forEach((key, i) => startTargets.set(key, i ? ios_target : android_target));
   renderCatalog();
   const sides = [
-    ["Retry Android", tileStart(android_target, androidName, engineLabel("start_android", androidArgs)),
+    [tr("Retry Android"), tileStart(android_target, androidName, engineLabel("start_android", androidArgs)),
       () => startDevice("start_android", { ...androidArgs, target: freshTarget(android_target, "start_android") }, avd, androidName)],
-    ["Retry iPhone", tileStart(ios_target, iosName, engineLabel("start_ios", iosArgs)),
+    [tr("Retry iPhone"), tileStart(ios_target, iosName, engineLabel("start_ios", iosArgs)),
       () => startDevice("start_ios", { ...iosArgs, target: freshTarget(ios_target, "start_ios") }, ios_target, iosName)],
   ];
-  announce("Starting " + androidName + " and " + iosName + "…");
+  announce(tr("Starting ") + androidName + tr(" and ") + iosName + "…");
   // The boot queue position, once the runner has the pair (it queues its Android boot).
   scheduleHost(800);
   try {
@@ -156,11 +156,11 @@ $("pairForm").onsubmit = async (e) => {
     sides.forEach(([retryLabel, tile, retry], i) => {
       const r = results[i];
       if (r && r.ok) tileDone(tile);
-      else tileFail(tile, r ? r.error : "No result", retryLabel, retry);
+      else tileFail(tile, r ? r.error : tr("No result"), retryLabel, retry);
     });
     if (results.length && results.every((r) => r.ok))
-      notify(ios.isim ? "Both sessions connected. Install your isim build."
-        : "Both sessions connected. iOS may still be starting.");
+      notify(ios.isim ? tr("Both sessions connected. Install your isim build.")
+        : tr("Both sessions connected. iOS may still be starting."));
   } catch (error) {
     for (const [retryLabel, tile, retry] of sides) tileFail(tile, error, retryLabel, retry);
   } finally {
@@ -209,22 +209,22 @@ $("inspectBuildForm").onsubmit = async (e) => {
   const seq = ++inspection;
   buildReport.hidden = false;
   if (!buildFormats.x86Sim[0].test(path)) {
-    buildReport.textContent = "Choose a local .app, .xcarchive, .ipa, .zip, .tar, .tar.gz or .tgz build.";
+    buildReport.textContent = tr("Choose a local .app, .xcarchive, .ipa, .zip, .tar, .tar.gz or .tgz build.");
     return;
   }
   $("inspectBuildSubmit").disabled = true;
-  buildReport.textContent = "Inspecting the build with x86Sim…";
+  buildReport.textContent = tr("Inspecting the build with x86Sim…");
   try {
     const data = JSON.parse(await call("inspect_x86sim", { path }));
     if (seq !== inspection) return;
     const summary = document.createElement("strong");
     const platform = {
-      ios_simulator: "iOS Simulator", ios_device: "iOS device",
-      tvos_simulator: "tvOS Simulator", tvos_device: "tvOS device",
-      watchos_simulator: "watchOS Simulator", watchos_device: "watchOS device",
-      visionos_simulator: "visionOS Simulator", visionos_device: "visionOS device",
+      ios_simulator: tr("iOS Simulator"), ios_device: tr("iOS device"),
+      tvos_simulator: tr("tvOS Simulator"), tvos_device: tr("tvOS device"),
+      watchos_simulator: tr("watchOS Simulator"), watchos_device: tr("watchOS device"),
+      visionos_simulator: tr("visionOS Simulator"), visionos_device: tr("visionOS device"),
     }[data.target_platform];
-    summary.textContent = (platform || "Mixed or other platforms") + " · ." + data.format + " · " + data.binary_count + (data.binary_count === 1 ? " binary" : " binaries");
+    summary.textContent = (platform || tr("Mixed or other platforms")) + " · ." + data.format + " · " + data.binary_count + (data.binary_count === 1 ? tr(" binary") : tr(" binaries"));
     buildReport.replaceChildren(summary);
     const line = (text) => {
       const row = document.createElement("div");
@@ -232,14 +232,14 @@ $("inspectBuildForm").onsubmit = async (e) => {
       buildReport.append(row);
     };
     for (const b of data.binaries) {
-      const extra = b.extra_architectures?.length ? " · Extra slices: " + b.extra_architectures.join(", ") : "";
-      line(b.path + " · " + b.platform_name + extra + (b.encrypted ? " · Encrypted" : ""));
+      const extra = b.extra_architectures?.length ? tr(" · Extra slices: ") + b.extra_architectures.join(", ") : "";
+      line(b.path + " · " + b.platform_name + extra + (b.encrypted ? tr(" · Encrypted") : ""));
     }
     for (const note of data.notes) line(note);
-    if (data.truncated) line("Some details were omitted.");
-    line("Metadata only. Runtime compatibility remains untested.");
+    if (data.truncated) line(tr("Some details were omitted."));
+    line(tr("Metadata only. Runtime compatibility remains untested."));
   } catch (error) {
-    if (seq === inspection) buildReport.textContent = error.message;
+    if (seq === inspection) buildReport.textContent = uiError(error);
   } finally {
     if (seq === inspection) $("inspectBuildSubmit").disabled = false;
   }

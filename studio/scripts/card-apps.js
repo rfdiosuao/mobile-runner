@@ -17,7 +17,7 @@ function attachCardUpload(c, { testBlocked, setNote, redraw, lockDuringTest, add
   // A file drag over the page lights up compatible devices.
   const accepts = uploadExtension(engine);
   if (accepts) el.classList.add("accepts-" + accepts);
-  el.querySelector(".drop-veil").textContent = accepts ? "Drop an ." + accepts + " to install" : "";
+  el.querySelector(".drop-veil").textContent = accepts ? tr("Drop an .") + accepts + tr(" to install") : "";
   el.ondragover = (e) => {
     const kind = dragKind(e.dataTransfer);
     // A file this device can't install is left to the page, which refuses it.
@@ -31,12 +31,12 @@ function attachCardUpload(c, { testBlocked, setNote, redraw, lockDuringTest, add
     if (testBlocked()) return;
     const ext = (file.name.split(".").pop() || "").toLowerCase();
     if (ext !== accepts) {
-      const other = ext === "apk" ? "An .apk installs on Android only. " : ext === "ipa" ? "Use an .ipa on x86Sim or an iPhone VM. " : "";
-      const device = isAndroid ? "Android device" : engine === "vphone" ? "iPhone VM" : "x86Sim device";
-      setNote(other + verb + " an ." + accepts + " file to install it on this " + device + ".", true);
+      const other = ext === "apk" ? tr("An .apk installs on Android only. ") : ext === "ipa" ? tr("Use an .ipa on x86Sim or an iPhone VM. ") : "";
+      const device = isAndroid ? tr("Android device") : engine === "vphone" ? tr("iPhone VM") : tr("x86Sim device");
+      setNote(other + verb + tr(" an .") + accepts + tr(" file to install it on this ") + device + ".", true);
       return;
     }
-    setNote("Installing " + file.name + "…");
+    setNote(tr("Installing ") + file.name + "…");
     try {
       const res = await authFetch("/upload", {
         method: "POST",
@@ -55,7 +55,7 @@ function attachCardUpload(c, { testBlocked, setNote, redraw, lockDuringTest, add
       });
       if (!res.ok) throw new Error(await res.text());
       onUpload();
-      setNote(file.name + " installed.");
+      setNote(file.name + tr(" installed."));
       redraw();
     } catch (err) {
       setNote(err.message, true);
@@ -66,12 +66,12 @@ function attachCardUpload(c, { testBlocked, setNote, redraw, lockDuringTest, add
     el.classList.remove("drop-hover");
     setDragKind("");
     if (!accepts) {
-      setNote("Drop a file on an Android, x86Sim or iPhone VM screen to install it.", true);
+      setNote(tr("Drop a file on an Android, x86Sim or iPhone VM screen to install it."), true);
       return;
     }
     const file = e.dataTransfer?.files?.[0];
     if (!file) return;
-    await uploadFile(file, "Drop");
+    await uploadFile(file, tr("Drop"));
   };
   if (accepts) {
     const picker = document.createElement("input");
@@ -81,7 +81,7 @@ function attachCardUpload(c, { testBlocked, setNote, redraw, lockDuringTest, add
     picker.onchange = () => {
       const file = picker.files?.[0];
       picker.value = "";
-      if (file) uploadFile(file, "Choose");
+      if (file) uploadFile(file, tr("Choose"));
     };
     el.append(picker);
     lockDuringTest(addAction("upload", "Install from file…", () => testBlocked() || picker.click()));
@@ -123,14 +123,14 @@ function attachCardApps(c, controls) {
   }
   async function installPath(path) {
     if (isIsim && !buildFormats.isim[0].test(path)) {
-      setNote("Choose a local .app directory built with isim.", true);
+      setNote(tr("Choose a local .app directory built with isim."), true);
       return;
     }
-    setNote("Installing…");
+    setNote(tr("Installing…"));
     if (!(await cmd("install", { path }))) return;
     if (isIsim) c.setScreenReady(false);
     else app = { path, id: lastApp().id, status: "installed" };
-    setNote(isIsim ? "Installed. Launch by bundle ID." : "App installed.");
+    setNote(isIsim ? tr("Installed. Launch by bundle ID.") : tr("App installed."));
   }
   async function launchId(id) {
     if (!(await cmd("launch", { id }))) return;
@@ -143,28 +143,28 @@ function attachCardApps(c, controls) {
     redraw();
   }
   const install = lockDuringTest(addAction("install", accepts ? "Install from path…" : "Install app",
-    () => ask("Install app", pathLabel, installPath, context())));
+    () => ask(tr("Install app"), pathLabel, installPath, context())));
   const launch = lockDuringTest(addAction("launch", "Launch app",
-    () => ask("Launch app", idLabel, launchId, context())));
+    () => ask(tr("Launch app"), idLabel, launchId, context())));
   if (isIsim) return { install, launch };
 
   async function reloadWith({ path, id, status }) {
-    setNote("Reloading " + baseName(path) + " · " + id + "…");
+    setNote(tr("Reloading ") + baseName(path) + " · " + id + "…");
     if (!(await cmd("reload_app", { path, id }))) {
       // Retain a failed pair only as a suggestion for the next prompt.
       app = { path, id, status: "suggested" };
       return;
     }
     if (status !== "verified") remember(path, id);
-    setNote("Reloaded " + id + ".");
+    setNote(tr("Reloaded ") + id + ".");
     redraw();
   }
   c.reload = async (edit) => {
     if (testBlocked()) return;
     const last = lastApp();
     if (!edit && last.status === "verified" && last.path && last.id) return reloadWith(last);
-    ask("Reload app", pathLabel, (path, id) => reloadWith({ path, id }), context(), {
-      value: last.path, second: { label: idLabel, value: last.id }, submit: "Reload",
+    ask(tr("Reload app"), pathLabel, (path, id) => reloadWith({ path, id }), context(), {
+      value: last.path, second: { label: idLabel, value: last.id }, submit: tr("Reload"),
     });
   };
   lockDuringTest(addAction("refresh", "Reload app", () => c.reload()));

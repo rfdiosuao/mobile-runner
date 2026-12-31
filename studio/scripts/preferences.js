@@ -145,7 +145,7 @@ function dropOldSteps(stored) {
 async function loadPrefs() {
   try {
     const res = await authFetch("/prefs", { method: "GET" });
-    if (!res.ok) throw new Error("Preferences unavailable: " + res.status);
+    if (!res.ok) throw new Error(tr("Preferences unavailable: ") + res.status);
     const stored = await res.json();
     dropOldSteps(stored);
     // Changes made before the reply arrived win over stored values.

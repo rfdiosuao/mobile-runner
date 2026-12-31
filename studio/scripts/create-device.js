@@ -3,7 +3,7 @@ function openPair() {
   showNewView("pairDialog", "pair");
   openNewSheet("pairDialog");
   $("submitPair").disabled = true;
-  $("pairHint").textContent = "Checking local devices…";
+  $("pairHint").textContent = tr("Checking local devices…");
   $("pairBtn").focus();
   return scanDevices().then(populatePair);
 }
@@ -77,7 +77,7 @@ async function openCreateDialog(tab = "android") {
     if (!stable.length && apis.length) {
       const prompt = document.createElement("option");
       prompt.value = "";
-      prompt.textContent = "Choose an Android version";
+      prompt.textContent = tr("Choose an Android version");
       prompt.disabled = true;
       apiSel.append(prompt);
     }
@@ -85,15 +85,15 @@ async function openCreateDialog(tab = "android") {
       const o = document.createElement("option");
       o.value = apiValue(a);
       o.disabled = !imageVariants(a).length;
-      o.textContent = a.label + (a.installed_variants?.length ? " · Installed" : "");
+      o.textContent = a.label + (a.installed_variants?.length ? tr(" · Installed") : "");
       apiSel.append(o);
     }
     const syncImage = () => {
       const image = apis.find((a) => apiValue(a) === apiSel.value);
       if (!image) {
         $("cAndroidHint").textContent = apis.length
-          ? "Select an Android version to continue."
-          : "No Android versions available.";
+          ? tr("Select an Android version to continue.")
+          : tr("No Android versions available.");
         return;
       }
       const id = devSel.value || "pixel";
@@ -108,11 +108,11 @@ async function openCreateDialog(tab = "android") {
       // The download consent shows only when the image is missing.
       $("cDownloadField").hidden = download.disabled;
       let hint = ready
-        ? "This system image is installed."
-        : "Choose an installed image or enable the download. The Android SDK license must already be accepted.";
-      if (image.preview) hint += " This is a preview release.";
-      if (variant.value.endsWith("_ps16k")) hint += " This image uses 16 KB memory pages.";
-      if (image.api >= 37) hint += " API " + image.api + " requires at least 4 GiB of RAM per emulator.";
+        ? tr("This system image is installed.")
+        : tr("Choose an installed image or enable the download. The Android SDK license must already be accepted.");
+      if (image.preview) hint += tr(" This is a preview release.");
+      if (variant.value.endsWith("_ps16k")) hint += tr(" This image uses 16 KB memory pages.");
+      if (image.api >= 37) hint += " API " + image.api + tr(" requires at least 4 GiB of RAM per emulator.");
       $("cAndroidHint").textContent = hint;
     };
     const selectImage = (preferInstalled = true) => {
@@ -127,7 +127,7 @@ async function openCreateDialog(tab = "android") {
       for (const v of choices) {
         const o = document.createElement("option");
         o.value = v;
-        o.textContent = (variantLabels[v] || v) + (installed.includes(v) ? " · Installed" : "");
+        o.textContent = (tr(variantLabels[v]) || v) + (installed.includes(v) ? tr(" · Installed") : "");
         variant.append(o);
       }
       const local = choices.filter((v) => installed.includes(v));
@@ -194,15 +194,15 @@ $("createAndroidForm").onsubmit = async (e) => {
   const variant = $("cVariant").value;
   if (!image || !imageVariants(image).includes(variant) ||
       (image.preview && chosenApi !== apiValue(image))) {
-    notify("Choose an available Android version and system image.", true);
+    notify(tr("Choose an available Android version and system image."), true);
     return;
   }
   btn.disabled = true;
-  btn.textContent = "Creating…";
+  btn.textContent = tr("Creating…");
   const download = $("cDownload").checked;
   const autoStart = $("cAutoStart").checked;
-  notify("Creating " + name + " (" + device + ", API " + $("cApi").value + ")…" +
-    (download ? " Downloading the system image can take several minutes." : ""));
+  notify(tr("Creating ") + name + " (" + device + tr(", API ") + $("cApi").value + ")…" +
+    (download ? tr(" Downloading the system image can take several minutes.") : ""));
   try {
     await call("create_android_avd", {
       name,
@@ -218,12 +218,12 @@ $("createAndroidForm").onsubmit = async (e) => {
     // The new emulator boots with a starting tile, like any other start.
     if (autoStart)
       await startDevice("start_android", { avd: name, target: name, read_only: false }, name, name);
-    else notify(name + " created. Start it from the sidebar.");
+    else notify(name + tr(" created. Start it from the sidebar."));
   } catch (err) {
     notify(err, true);
   } finally {
     btn.disabled = false;
-    btn.textContent = "Create emulator";
+    btn.textContent = tr("Create emulator");
   }
 };
 $("createIphoneForm").onsubmit = async (e) => {
@@ -233,17 +233,17 @@ $("createIphoneForm").onsubmit = async (e) => {
   const source = $("cVmSource").value;
   const name = $("cVmName").value.trim();
   const [w, h] = $("cIphonePreset").value.split("x").map(Number);
-  btn.textContent = "Creating…";
-  notify("Copying iPhone VM " + name + "…");
+  btn.textContent = tr("Creating…");
+  notify(tr("Copying iPhone VM ") + name + "…");
   try {
     await call("clone_vphone", { source, name, width: w, height: h });
     closeNewDevice();
     await scanDevices();
-    notify("iPhone VM " + name + " is ready to start.");
+    notify(tr("iPhone VM ") + name + tr(" is ready to start."));
   } catch (err) {
     notify(err, true);
   } finally {
     btn.disabled = false;
-    btn.textContent = "Create copy";
+    btn.textContent = tr("Create copy");
   }
 };

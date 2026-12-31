@@ -19,7 +19,7 @@ command("new-android", "Start an Android emulator…", () => openNewDevice("andr
 command("android-emulators", "Android emulators…", () => openAndroidPanel(), "wear os tv xr google tablet fold automotive sdk images controls", { ...NEW, icon:"android" });
 command("new-iphone", "Start an iPhone…", () => openNewDevice("iphone"), "ios vphone simulator", { ...NEW, icon: "apple" });
 command("new-pair", "Start Android and iPhone together…", () => openNewDevice("pair"), "pair both", {
-  ...NEW, icon: "phone", why: () => ($("pairBtn").disabled ? "Android and iPhone are already starting" : ""),
+  ...NEW, icon: "phone", why: () => ($("pairBtn").disabled ? tr("Android and iPhone are already starting") : ""),
 });
 command("create-android", "Create an Android emulator…", () => openCreateDialog("android"), "avd new", { ...NEW, icon: "plus", sub: "AVD" });
 command("create-iphone", "Copy an iPhone VM…", () => openCreateDialog("iphone"), "vphone clone", { ...NEW, icon: "copy", sub: "vphone" });
@@ -43,17 +43,17 @@ command("run-test", "Run a test…", () => {
   if (!$("matrixBtn").disabled || matrixBusy) $("matrixBtn").onclick();
 }, "matrix scenario check", {
   ...TEST, icon: "play", keys: ["T"],
-  why: () => ($("matrixBtn").disabled && !matrixBusy && !$("matrixDialog").open ? "Start a device first" : ""),
+  why: () => ($("matrixBtn").disabled && !matrixBusy && !$("matrixDialog").open ? tr("Start a device first") : ""),
 });
 command("device-groups", "Device groups…", () => $("emptyFarm").onclick(),
   "start live group android copies x86sim capacity", {
     ...TEST, icon: "grid", when: () => canFarm() && !$("matrixDialog").open,
-    why: () => matrixBusy || farmState.launching ? "Wait for the current run" : "",
+    why: () => matrixBusy || farmState.launching ? tr("Wait for the current run") : "",
   });
 command("install-group", "Install one app on selected devices…", () => openGroupInstaller(),
   "apk ipa upload groups distribute", {
     ...TEST, icon: "upload", when: () => cards.size > 0,
-    why: () => matrixBusy || farmState.launching ? "Wait for the current run" : "",
+    why: () => matrixBusy || farmState.launching ? tr("Wait for the current run") : "",
   });
 command("test-runs", "Show test runs", () => {
   if (!$("matrixDialog").open) {
@@ -71,7 +71,7 @@ command("test-last", "Show the last result", () => {
   openRun(currentRun || lastRun());
   openTestPanel();
 }, "report results passed failed", {
-  ...TEST, icon: "passed", why: () => (currentRun || lastRun() ? "" : "No test has run yet"),
+  ...TEST, icon: "passed", why: () => (currentRun || lastRun() ? "" : tr("No test has run yet")),
 });
 // Reruns the last finished test, on all its devices or the failed ones.
 function rerunLast(failedOnly) {
@@ -87,11 +87,11 @@ function rerunLast(failedOnly) {
 }
 const rerunWhy = (failedOnly) => {
   const run = lastRun();
-  if (matrixBusy) return "A test is already running";
-  if (!run) return "No test has run yet";
+  if (matrixBusy) return tr("A test is already running");
+  if (!run) return tr("No test has run yet");
   const targets = failedOnly ? run.res.results.filter((r) => !r.ok).map((r) => r.target) : run.args.targets;
-  if (!targets.length) return "Every device passed the last test";
-  return run.args.farm || targets.some((t) => cards.has(t)) ? "" : "Its devices are no longer running";
+  if (!targets.length) return tr("Every device passed the last test");
+  return run.args.farm || targets.some((t) => cards.has(t)) ? "" : tr("Its devices are no longer running");
 };
 command("test-again", "Run the last test again", () => rerunLast(false), "rerun repeat", {
   ...TEST, icon: "refresh", why: () => rerunWhy(false),
@@ -128,7 +128,7 @@ for (const [choice, name] of [["comfortable", "Comfortable"], ["compact", "Tight
     ...VIEW, icon: choice === "compact" ? "compact" : "grid", current: () => density() === choice,
   });
 command("refresh-all", "Refresh all screens", () => $("shotAll").onclick(), "screenshot capture", {
-  ...VIEW, icon: "refresh", why: () => (cards.size ? "" : "No device is running"),
+  ...VIEW, icon: "refresh", why: () => (cards.size ? "" : tr("No device is running")),
 });
 command("find", "Find a device in the sidebar", () => focusSearch(), "search filter", { ...VIEW, icon: "search", keys: ["/"] });
 command("sidebar", "Show or hide the sidebar", () => toggleLibrary(!libraryOpen), "library panel", {

@@ -1,6 +1,7 @@
 function notify(msg, isErr) {
   // The expired link's sheet says all there is to say.
   if (linkExpired) return;
+  const message = !msg ? "" : isErr ? uiError(msg) : String(msg.message || msg);
   // Only a modal sheet takes the message; docked panels leave it to the toast.
   const dialog = document.querySelector("dialog:modal");
   if (dialog && msg) {
@@ -16,11 +17,11 @@ function notify(msg, isErr) {
     }
     status.className = isErr ? "dialog-status err" : "dialog-status";
     status.setAttribute("role", isErr ? "alert" : "status");
-    status.textContent = String(msg.message || msg);
+    status.textContent = message;
     return;
   }
   const t = $("toast");
-  t.textContent = msg ? String(msg.message || msg) : "";
+  t.textContent = message;
   t.className = isErr ? "toast err" : "toast";
   t.setAttribute("role", isErr ? "alert" : "status");
   clearTimeout(toastTimer);
@@ -50,11 +51,11 @@ async function copyText(text, button) {
     if (button?.classList.contains?.("icon-btn")) {
       button.classList.add("copied");
       setTimeout(() => button.classList.remove("copied"), 1600);
-    } else if (button) flashLabel(button, "Copied");
-    announce("Copied.");
+    } else if (button) flashLabel(button, tr("Copied"));
+    announce(tr("Copied."));
     return true;
   } catch {
-    notify("Copy failed. Select the text and copy it by hand.", true);
+    notify(tr("Copy failed. Select the text and copy it by hand."), true);
     return false;
   }
 }

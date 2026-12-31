@@ -58,10 +58,10 @@ function perfReading(data) {
   };
 }
 function perfGpuDetail(s) {
-  const users = s.sharedBy > 1 ? "shared by " + s.sharedBy + " devices"
-    : s.sharedBy === 1 ? "this device only" : "sharing unknown";
-  const mode = s.buffers === "mixed" ? "partly copied" : s.buffers;
-  return "Host memory · " + users + (mode ? " · buffers " + mode : "");
+  const users = s.sharedBy > 1 ? tr("shared by ") + s.sharedBy + tr(" devices")
+    : s.sharedBy === 1 ? tr("this device only") : tr("sharing unknown");
+  const mode = s.buffers === "mixed" ? tr("partly copied") : s.buffers;
+  return tr("Host memory · ") + users + (mode ? tr(" · buffers ") + mode : "");
 }
 function perfCpuText(pct) {
   if (pct === null) return "–";
@@ -75,14 +75,14 @@ function perfMibText(mib) {
 // several processes in a single guest use the same physical page.
 function perfPageText(s) {
   let text = "";
-  if (s.commit !== null) text += " · " + perfMibText(s.commit) + " private commit";
+  if (s.commit !== null) text += " · " + perfMibText(s.commit) + tr(" private commit");
   if (s.ksm !== null) {
     const size = s.ksm > 0 && s.ksm < 1 ? Math.round(s.ksm * 1024) + " KiB" : perfMibText(s.ksm);
-    text += " · " + size + " KSM mappings (counted in full)";
+    text += " · " + size + tr(" KSM mappings (counted in full)");
   }
   if (s.mergeAny !== null)
-    text += " · Process-wide KSM enabled for " + s.mergeAny + " of " + s.processes + " processes";
-  if (s.swap !== null) text += " · " + perfMibText(s.swap) + " proportional swap";
+    text += tr(" · Process-wide KSM enabled for ") + s.mergeAny + tr(" of ") + s.processes + tr(" processes");
+  if (s.swap !== null) text += " · " + perfMibText(s.swap) + tr(" proportional swap");
   return text;
 }
 function perfReset(target) {
@@ -124,7 +124,7 @@ function syncPerfCard() {
 // P: the selected device, or the only one; again on the same device closes it.
 function perfShortcut() {
   const target = paletteDevice();
-  if (!target) return notify(cards.size ? "Select a device first." : "Start a device first.");
+  if (!target) return notify(cards.size ? tr("Select a device first.") : tr("Start a device first."));
   if ($("perfDialog").open && perf.target === target) return $("perfDialog").close();
   return openPerf(target);
 }
@@ -175,14 +175,14 @@ async function readPerf() {
         ...(signal ? { signal } : {}),
       });
       if (res.status === 404) gone = true;
-      else if (!res.ok) error = clipText((await res.text()).trim(), 200) || "Couldn't read performance data.";
+      else if (!res.ok) error = clipText((await res.text()).trim(), 200) || tr("Couldn't read performance data.");
       else {
         reading = perfReading(await res.json());
-        if (!reading || reading.target !== target) error = "The runner sent performance data Studio can't read.";
+        if (!reading || reading.target !== target) error = tr("The runner sent performance data Studio can't read.");
       }
     });
   } catch (err) {
-    error = err?.expired ? "" : String(err?.message || err) || "Couldn't read performance data.";
+    error = err?.expired ? "" : String(err?.message || err) || tr("Couldn't read performance data.");
   } finally {
     perf.inflight = false;
   }
@@ -190,7 +190,7 @@ async function readPerf() {
     if (gone) {
       perf.state = "gone";
       perf.error = "";
-      announce("No performance data for " + target + ".");
+      announce(tr("No performance data for ") + target + ".");
     } else if (error) {
       perf.state = "error";
       perf.error = error;
@@ -221,7 +221,7 @@ function applyPerf(r) {
     perf.history.push({ at: r.at, cpu: r.cpu, mem: r.mem, gpu: r.gpu });
     while (perf.history.length > PERF_HISTORY || r.at - perf.history[0].at > 180000) perf.history.shift();
   }
-  if (was !== r.state && r.state === "unavailable") announce("This device doesn't report its resource use.");
+  if (was !== r.state && r.state === "unavailable") announce(tr("This device doesn't report its resource use."));
 }
 // A line through the recent values, scaled to max; gaps where a value is missing.
 // Built from numbers only, so the markup is safe.
@@ -249,7 +249,7 @@ function perfSpark(values, max) {
 function perfRange(values, text) {
   const known = values.filter((v) => v !== null);
   if (known.length < 2) return "";
-  return "Peak " + text(Math.max(...known)) + " · low " + text(Math.min(...known));
+  return tr("Peak ") + text(Math.max(...known)) + tr(" · low ") + text(Math.min(...known));
 }
 function paintPerfTile(id, value, sub, values, max, text) {
   $(id + "Value").textContent = value;
@@ -263,10 +263,10 @@ function paintPerf() {
   const has = !!s && st !== "gone";
   const notice = $("perfNotice");
   const text = st === "gone"
-    ? (cards.has(perf.target) ? "This runner can't measure this device." : "This device is no longer running.")
-    : st === "unavailable" ? "This device doesn't report its resource use."
+    ? (cards.has(perf.target) ? tr("This runner can't measure this device.") : tr("This device is no longer running."))
+    : st === "unavailable" ? tr("This device doesn't report its resource use.")
       : st === "error" ? perf.error
-        : !s ? "Measuring…"
+        : !s ? tr("Measuring…")
           : "";
   notice.textContent = text;
   notice.hidden = !text;
@@ -281,18 +281,18 @@ function paintPerf() {
     const cpuMax = Math.max(100, Math.ceil(Math.max(0, ...cpus.filter((v) => v !== null)) / 100) * 100);
     const memMax = Math.max(1, ...mems.filter((v) => v !== null)) * 1.15;
     const gpuMax = Math.max(1, ...gpus.filter((v) => v !== null)) * 1.15;
-    const cores = s.cpu !== null && s.cpu >= 150 ? " · about " + (s.cpu / 100).toFixed(1) + " cores" : "";
-    paintPerfTile("perfCpu", s.cpu === null && h.length < 2 ? "Measuring…" : perfCpuText(s.cpu),
-      "100% is one core" + cores, cpus, cpuMax, perfCpuText);
+    const cores = s.cpu !== null && s.cpu >= 150 ? tr(" · about ") + (s.cpu / 100).toFixed(1) + tr(" cores") : "";
+    paintPerfTile("perfCpu", s.cpu === null && h.length < 2 ? tr("Measuring…") : perfCpuText(s.cpu),
+      tr("100% is one core") + cores, cpus, cpuMax, perfCpuText);
     const kind = s.kind ? PERF_KINDS[s.kind] : null;
-    paintPerfTile("perfMem", perfMibText(s.mem), kind ? "Host memory · " + kind[0] : "Host memory", mems, memMax, perfMibText);
-    $("perfMem").title = kind ? kind[1] : "";
+    paintPerfTile("perfMem", perfMibText(s.mem), kind ? tr("Host memory · ") + tr(kind[0]) : tr("Host memory"), mems, memMax, perfMibText);
+    $("perfMem").title = kind ? tr(kind[1]) : "";
     const sharing = $("perfSharing");
     sharing.hidden = s.private === null || s.shared === null || s.proportional === null;
     sharing.textContent = sharing.hidden ? "" :
-      perfMibText(s.private) + " private · " + perfMibText(s.shared) + " shared · " +
-      perfMibText(s.proportional) + " proportional" + (s.kind === "working_set" ? " (estimate)" : "") + perfPageText(s);
-    sharing.title = "Shared pages can include system libraries. The proportional cost divides each page among its users.";
+      perfMibText(s.private) + tr(" private · ") + perfMibText(s.shared) + tr(" shared · ") +
+      perfMibText(s.proportional) + tr(" proportional") + (s.kind === "working_set" ? tr(" (estimate)") : "") + perfPageText(s);
+    sharing.title = tr("Shared pages can include system libraries. The proportional cost divides each page among its users.");
     const gpu = s.gpu !== null;
     $("perfGpu").hidden = !gpu;
     if (gpu)
@@ -300,11 +300,11 @@ function paintPerf() {
         perfGpuDetail(s),
         gpus, gpuMax, perfMibText);
     $("perfProcesses").hidden = s.processes === null;
-    $("perfProcesses").textContent = s.processes === 1 ? "1 host process" : s.processes + " host processes";
+    $("perfProcesses").textContent = s.processes === 1 ? tr("1 host process") : s.processes + tr(" host processes");
     $("perfWindow").hidden = h.length < 2;
     if (h.length >= 2) {
       const seconds = Math.round((h.at(-1).at - h[0].at) / 1000);
-      $("perfWindow").textContent = (s.processes === null ? "" : " · ") + "Last " + seconds + " s";
+      $("perfWindow").textContent = (s.processes === null ? "" : " · ") + tr("Last ") + seconds + " s";
     }
   }
   let time = "";
@@ -314,9 +314,9 @@ function paintPerf() {
     } catch {}
   }
   $("perfStatus").textContent = !has ? ""
-    : st === "busy" ? "Runner busy · showing the reading from " + (time || "earlier")
-      : st === "error" ? "Showing the reading from " + (time || "earlier")
-        : time ? "Sampled at " + time : "";
+    : st === "busy" ? tr("Runner busy · showing the reading from ") + (time || "earlier")
+      : st === "error" ? tr("Showing the reading from ") + (time || "earlier")
+        : time ? tr("Sampled at ") + time : "";
 }
 // SEC-04: a hidden page reads nothing; showing it again reads at once.
 document.addEventListener("visibilitychange", () => {

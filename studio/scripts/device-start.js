@@ -10,11 +10,11 @@ const ENGINE_NAMES = {
   attach_vphone: "Running iPhone VM", connect_ios: "iPhone via Appium",
 };
 function engineLabel(action, args) {
-  if (action !== "start_ios") return ENGINE_NAMES[action] || "Device";
-  if (args.isim) return "iOS compatibility check · isim";
-  if (args.x86sim) return "Apple simulator · x86Sim";
-  if (args.udid) return "iPhone Simulator · Xcode";
-  return args.path ? "iPhone VM" + (args.disposable ? " · temporary copy" : "") : "iPhone";
+  if (action !== "start_ios") return tr(ENGINE_NAMES[action]) || tr("Device");
+  if (args.isim) return tr("iOS compatibility check · isim");
+  if (args.x86sim) return tr("Apple simulator · x86Sim");
+  if (args.udid) return tr("iPhone Simulator · Xcode");
+  return args.path ? tr("iPhone VM") + (args.disposable ? tr(" · temporary copy") : "") : "iPhone";
 }
 function freshTarget(target, action) {
   return targetsInUse().has(target) ? nextName(action) : target;
@@ -45,7 +45,7 @@ function drawTile(tile) {
   const title = document.createElement("strong");
   title.className = "tile-title";
   title.setAttribute("dir", "auto");
-  title.textContent = (failed ? "Couldn't start " : "Starting ") + tile.label;
+  title.textContent = (failed ? tr("Couldn't start ") : tr("Starting ")) + tile.label;
   tile.titleEl = title;
   tile.sub = document.createElement("span");
   tile.sub.className = "tile-sub";
@@ -60,18 +60,18 @@ function drawTile(tile) {
   if (!failed) head.append(tile.queue);
   el.replaceChildren(head);
   if (failed) {
-    const dismiss = iconBtn("close", "Dismiss", () => dismissTile(tile), "tile-dismiss");
+    const dismiss = iconBtn("close", tr("Dismiss"), () => dismissTile(tile), "tile-dismiss");
     head.append(dismiss);
     const msg = document.createElement("p");
     msg.className = "tile-msg";
-    msg.textContent = tile.error;
-    msg.title = tile.error;
+    msg.textContent = uiError(tile.error);
+    msg.title = uiError(tile.error);
     const actions = document.createElement("div");
     actions.className = "tile-actions";
     const retry = document.createElement("button");
     retry.type = "button";
     retry.className = "btn sm";
-    retry.textContent = tile.retryLabel || "Try again";
+    retry.textContent = tile.retryLabel || tr("Try again");
     retry.onclick = () => {
       dismissTile(tile);
       return tile.retry?.();
@@ -79,7 +79,7 @@ function drawTile(tile) {
     const copy = document.createElement("button");
     copy.type = "button";
     copy.className = "btn sm ghost";
-    copy.textContent = "Copy error";
+    copy.textContent = tr("Copy error");
     copy.onclick = () => copyText(tile.error, copy);
     actions.append(retry, copy);
     el.append(msg, actions);
@@ -90,17 +90,17 @@ function updateTileTime(tile) {
   const parts = [tile.engine];
   if (tile.label !== tile.target) parts.push(tile.target);
   const queued = tile.state === "starting" ? bootQueue(tile.target) : null;
-  if (queued?.waitingFor.length) parts.push("waiting for " + queued.waitingFor.join(", "));
+  if (queued?.waitingFor.length) parts.push(tr("waiting for ") + queued.waitingFor.join(", "));
   if (tile.state === "starting") parts.push(clock(performance.now() - tile.started));
-  if (tile.state === "connected") parts.push("opening the screen…");
+  if (tile.state === "connected") parts.push(tr("opening the screen…"));
   tile.sub.textContent = parts.filter(Boolean).join(" · ");
   // R2-07: a start the boot queue holds is not starting yet.
   if (tile.titleEl && tile.state === "starting")
-    tile.titleEl.textContent = (queued ? "Waiting to start " : "Starting ") + tile.label;
+    tile.titleEl.textContent = (queued ? tr("Waiting to start ") : tr("Starting ")) + tile.label;
   if (tile.queue) {
     tile.queue.hidden = !queued;
-    tile.queue.textContent = queued ? "Queued · #" + queued.at : "";
-    tile.queue.title = queued ? "Studio starts a few emulators at a time. This one is number " + queued.at + " in line." : "";
+    tile.queue.textContent = queued ? tr("Queued · #") + queued.at : "";
+    tile.queue.title = queued ? tr("Studio starts a few emulators at a time. This one is number ") + queued.at + tr(" in line.") : "";
     tile.el.className = "start-tile " + tile.state + (queued ? " queued" : "");
   }
 }
@@ -198,7 +198,7 @@ function foreignQueue(f) {
 }
 function foreignState(f) {
   const queued = foreignQueue(f);
-  return f.busy ? "Busy" : queued ? "Queued · #" + queued.at : "Starting";
+  return f.busy ? tr("Busy") : queued ? tr("Queued · #") + queued.at : tr("Starting");
 }
 function paintForeignTile(tile) {
   const f = tile.f;
@@ -206,19 +206,19 @@ function paintForeignTile(tile) {
   const queued = foreignQueue(f);
   const label = foreignLabel(f);
   tile.titleEl.textContent = f.busy
-    ? (who ? who + " is using " : "In use: ") + label
-    : queued ? "Waiting to start " + label : (who ? who + " is starting " : "Starting ") + label;
+    ? (who ? who + tr(" is using ") : tr("In use: ")) + label
+    : queued ? tr("Waiting to start ") + label : (who ? who + tr(" is starting ") : tr("Starting ")) + label;
   const since = f.since && activity.nowAt ? serverNow() - f.since : performance.now() - tile.seen;
   tile.sub.textContent = [
-    f.busy ? "" : ENGINE_NAMES[f.tool] || (f.tool === "start_pair" ? (f.ios ? "iPhone" : "Android emulator") : f.ios ? "iPhone" : ""),
+    f.busy ? "" : tr(ENGINE_NAMES[f.tool]) || (f.tool === "start_pair" ? (f.ios ? "iPhone" : tr("Android emulator")) : f.ios ? "iPhone" : ""),
     label !== f.target ? f.target : "",
-    queued?.waitingFor.length ? "waiting for " + queued.waitingFor.join(", ") : "",
+    queued?.waitingFor.length ? tr("waiting for ") + queued.waitingFor.join(", ") : "",
     f.busy ? "" : clock(since),
   ].filter(Boolean).join(" · ");
   tile.queue.hidden = !queued;
-  tile.queue.textContent = queued ? "Queued · #" + queued.at : "";
+  tile.queue.textContent = queued ? tr("Queued · #") + queued.at : "";
   tile.el.className = "start-tile starting foreign" + (f.actor && isAgent(f.actor) ? " agent" : "") + (queued ? " queued" : "");
-  tile.el.title = (who ? who + (f.busy ? " is using " : " is starting ") : "") + label + " (" + f.target + "). Studio didn't start it, so it can't be cancelled here.";
+  tile.el.title = (who ? who + (f.busy ? tr(" is using ") : tr(" is starting ")) : "") + label + " (" + f.target + tr("). Studio didn't start it, so it can't be cancelled here.");
 }
 function foreignTile(f) {
   const tile = foreignTiles.get(f.target) || { seen: performance.now() };
@@ -291,12 +291,12 @@ function tileDone(tile) {
 function tileFail(tile, error, retryLabel, retry) {
   if (pendingTiles.get(tile.target) !== tile) return;
   tile.state = "failed";
-  tile.error = String(error?.message || error || "Unknown error");
+  tile.error = String(error?.message || error || tr("Unknown error"));
   tile.retryLabel = retryLabel;
   tile.retry = retry;
   drawTile(tile);
   renderPending();
-  announce("Couldn't start " + tile.label + ".");
+  announce(tr("Couldn't start ") + tile.label + ".");
 }
 function dismissTile(tile) {
   if (pendingTiles.get(tile.target) === tile) pendingTiles.delete(tile.target);
@@ -312,7 +312,7 @@ async function startDevice(action, args, name, label = name) {
   startTargets.set(name, args.target);
   renderCatalog();
   closeDrawer();
-  announce("Starting " + tile.label + "…");
+  announce(tr("Starting ") + tile.label + "…");
   // The boot queue position, once the runner has the request.
   if (action === "start_android") scheduleHost(800);
   try {
@@ -320,10 +320,10 @@ async function startDevice(action, args, name, label = name) {
     if (action === "start_ios" && args.x86sim) setPref("lastX86Sim", args.x86sim);
     await refresh(false);
     tileDone(tile);
-    announce(tile.label + " connected.");
+    announce(tile.label + tr(" connected."));
     await scanDevices();
   } catch (err) {
-    tileFail(tile, err, "Try again", () =>
+    tileFail(tile, err, tr("Try again"), () =>
       startDevice(action, { ...args, target: freshTarget(args.target, action) }, name, label));
   } finally {
     pendingTargets.delete(args.target);

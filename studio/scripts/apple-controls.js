@@ -10,57 +10,57 @@ function xHardware(box, device) {
   const key = (label, key) => press(label,"key",{key,after:"none"});
   const family = xFamily(device.model);
   if (family === "Apple TV") {
-    for (const [label, k] of [["Up","up"],["Left","left"],["Right","right"],["Down","down"]]) key(label,k);
-    for (const [label,n] of [["Select","select"],["Menu","menu"],["TV","tv"],["Play / Pause","playpause"],["Siri","siri"]]) button(label,n);
+    for (const [label, k] of [[tr("Up"),"up"],[tr("Left"),"left"],[tr("Right"),"right"],[tr("Down"),"down"]]) key(label,k);
+    for (const [label,n] of [[tr("Select"),"select"],[tr("Menu"),"menu"],["TV","tv"],[tr("Play / Pause"),"playpause"],["Siri","siri"]]) button(label,n);
   } else if (family === "Apple Watch" || family === "Apple Vision Pro") {
-    button("Digital Crown","home");
-    press("Turn up","sim_crown",{delta:-120,steps:1});
-    press("Turn down","sim_crown",{delta:120,steps:1});
+    button(tr("Digital Crown"),"home");
+    press(tr("Turn up"),"sim_crown",{delta:-120,steps:1});
+    press(tr("Turn down"),"sim_crown",{delta:120,steps:1});
     if (family === "Apple Watch") {
-      button("Side button","side");
-      press("Double tap","sim_system",{action:"double_tap"});
-      press("Wrist flick","sim_system",{action:"wrist_flick"});
+      button(tr("Side button"),"side");
+      press(tr("Double tap"),"sim_system",{action:"double_tap"});
+      press(tr("Wrist flick"),"sim_system",{action:"wrist_flick"});
     } else {
-      press("Pinch","sim_pointer",{action:"click"});
-      press("Center gaze","sim_pointer",{action:"at",x:0.5,y:0.5});
+      press(tr("Pinch"),"sim_pointer",{action:"click"});
+      press(tr("Center gaze"),"sim_pointer",{action:"at",x:0.5,y:0.5});
     }
   } else {
-    button("Home","home"); button("Lock","lock");
-    button("Volume −","voldown"); button("Volume +","volup");
-    press("Rotate","sim_orientation",{rotate:"left"});
-    press("Shake","sim_shake",{});
+    button(tr("Home"),"home"); button(tr("Lock"),"lock");
+    button(tr("Volume −"),"voldown"); button(tr("Volume +"),"volup");
+    press(tr("Rotate"),"sim_orientation",{rotate:"left"});
+    press(tr("Shake"),"sim_shake",{});
     if (device.model === "iPhone Duo") {
       for (const pose of ["closed","half-portrait","half-landscape","open"]) press(pose,"sim_fold",{pose});
     }
   }
-  box.append(xNode("h3", family === "Apple TV" ? "Siri Remote" : "Hardware", "x86-label"), controls, output);
+  box.append(xNode("h3", family === "Apple TV" ? tr("Siri Remote") : tr("Hardware"), "x86-label"), controls, output);
 }
 
 // The engine reports its own feature flags and GPU identifiers. Fetch
 // only an expanded section, and apply a change only on explicit input.
 async function xSettings(parent, device, features) {
   const container = xBox("x86-stack");
-  const note = xNode("p","Reading settings…","x86-copy");
+  const note = xNode("p",tr("Reading settings…"),"x86-copy");
   parent.append(note, container);
   async function request(name, args = {}) {
     const result = await xRequest("call",{name,arguments:{...args,phone:device.name}});
     if (result.isError || !result.structuredContent)
-      throw new Error(result.content?.[0]?.text || "No settings returned.");
+      throw new Error(result.content?.[0]?.text || tr("No settings returned."));
     return result.structuredContent;
   }
   function failure(error) {
     note.className = "x86-copy x86-error";
-    note.textContent = error.message;
+    note.textContent = uiError(error);
   }
   function bind(input, tool, args, restore, saved) {
     input.onchange = async () => {
       input.disabled = true;
       try {
-        if (xCard(device.name)?.testing) throw new Error("Wait for the current test to finish.");
+        if (xCard(device.name)?.testing) throw new Error(tr("Wait for the current test to finish."));
         await request(tool,args());
         saved?.();
         note.className = "x86-copy";
-        note.textContent = "Saved. The change takes effect at the next boot.";
+        note.textContent = tr("Saved. The change takes effect at the next boot.");
       } catch (e) {
         restore();
         failure(e);
@@ -70,7 +70,7 @@ async function xSettings(parent, device, features) {
   try {
     if (features) {
       const info = await request("features_list");
-      note.textContent = [info.preset, "Changes take effect at the next boot."].filter(Boolean).join(" · ");
+      note.textContent = [info.preset, tr("Changes take effect at the next boot.")].filter(Boolean).join(" · ");
       for (const feature of info.features || []) {
         const label = xNode("label",undefined,"check-inline"), toggle = xNode("input");
         toggle.type = "checkbox";
@@ -83,7 +83,7 @@ async function xSettings(parent, device, features) {
     } else {
       const info = await request("sim_gpu");
       const gpu = xNode("select");
-      const options = new Map([["auto","Automatic"],["cpu","CPU"]]);
+      const options = new Map([["auto",tr("Automatic")],["cpu","CPU"]]);
       for (const item of info.gpus || []) {
         if (item.usable && item.id) options.set(item.id,[item.name,item.driver].filter(Boolean).join(" · "));
       }
@@ -91,8 +91,8 @@ async function xSettings(parent, device, features) {
       xOptions(gpu,[...options],info.gpu || "auto");
       let previous = gpu.value;
       bind(gpu,"sim_gpu",() => ({gpu:gpu.value}),() => { gpu.value = previous; },() => { previous = gpu.value; });
-      note.textContent = info.renders_on ? "Rendering on " + info.renders_on : "The GPU setting applies at the next boot.";
-      container.append(xField("Renderer",gpu));
+      note.textContent = info.renders_on ? tr("Rendering on ") + info.renders_on : tr("The GPU setting applies at the next boot.");
+      container.append(xField(tr("Renderer"),gpu));
     }
   } catch (e) { failure(e); }
 }
@@ -100,8 +100,8 @@ async function xSettings(parent, device, features) {
 function xControls(box, epoch) {
   const devices = x86.inventory.phones;
   if (!devices.length) {
-    box.append(xNode("p", "Create a device to see its hardware, live usage and inspection tools.", "x86-copy"),
-      xButton("New simulator", () => xShow("Devices"), true));
+    box.append(xNode("p", tr("Create a device to see its hardware, live usage and inspection tools."), "x86-copy"),
+      xButton(tr("New simulator"), () => xShow("Devices"), true));
     return;
   }
   const device = xDevice() || devices[0];
@@ -111,7 +111,7 @@ function xControls(box, epoch) {
   select.onchange = () => { x86.selection = select.value; return xShow("Controls"); };
   const stats = xBox("x86-stack");
   const screen = () => xHub({ device });
-  const start = xButton(xCard(device.name) ? "Show screen" : "Start in Studio", async () => {
+  const start = xButton(xCard(device.name) ? tr("Show screen") : tr("Start in Studio"), async () => {
     const card = xCard(device.name);
     if (phone.matches) $("x86Dialog").close();
     if (card) return selectDevice(card.target, true);
@@ -120,8 +120,8 @@ function xControls(box, epoch) {
     if (x86.epoch === epoch) await xShow("Controls");
   }, true);
   start.disabled = !xUsable(device) || starting.has(device.name);
-  box.append(xField("Device", select), xBox("x86-row",start,xButton("Full screen and tools ↗",screen)), stats);
-  if (!xUsable(device)) box.append(xNode("p",device.unavailable || "The runtime is missing.", "x86-copy x86-error"));
+  box.append(xField(tr("Device"), select), xBox("x86-row",start,xButton(tr("Full screen and tools ↗"),screen)), stats);
+  if (!xUsable(device)) box.append(xNode("p",device.unavailable || tr("The runtime is missing."), "x86-copy x86-error"));
   xLive(stats,device,epoch);
   xHardware(box,device);
 
@@ -131,28 +131,28 @@ function xControls(box, epoch) {
       const tools = names.split(" ").map((name) => x86.tools.find((t) => t.name === name)).filter(Boolean);
       const details = xNode("details", undefined, "disclosure");
       const body = xBox("x86-stack disclosure-body");
-      details.append(xNode("summary", label),body);
+      details.append(xNode("summary", tr(label)),body);
       details.ontoggle = () => {
         if (!details.open || body.children.length) return;
         if (label === "Pair") xPair(body, device);
         if (label === "Features" && tools.some((t) => t.name === "features_list")) xSettings(body,device,true);
         if (label === "GPU" && tools.length) xSettings(body,device,false);
         if (["Sound and stream","Keyboard and mouse","Web Inspector"].includes(label))
-          body.append(xButton("Open interactive view ↗",screen));
+          body.append(xButton(tr("Open interactive view ↗"),screen));
         if (!tools.length) {
-          if (!body.children.length) body.append(xButton("Open device in hub ↗",screen));
+          if (!body.children.length) body.append(xButton(tr("Open device in hub ↗"),screen));
           return;
         }
         const toolSelect = xNode("select"), form = xBox("x86-stack");
         xOptions(toolSelect, tools.map((t) => [t.name, xToolLabel(t.name)]));
         toolSelect.onchange = () => xToolForm(form, tools.find((t) => t.name === toolSelect.value), device);
-        if (tools.length > 1) body.append(xField("Action",toolSelect));
+        if (tools.length > 1) body.append(xField(tr("Action"),toolSelect));
         body.append(form);
         toolSelect.onchange();
       };
       list.append(details);
     }
-    box.append(xNode("h3",title,"x86-label"),list);
+    box.append(xNode("h3",tr(title),"x86-label"),list);
   }
   section("Inspect",[
     ["Logs","app_logs sim_logverbose sim_diagnose"],
@@ -174,7 +174,7 @@ function xControls(box, epoch) {
     ["Sound and stream","sim_record_video sim_record_audio screenshot"],
     ["Keyboard and mouse","sim_keyboard sim_pointer key type scroll pinch drag"],
   ]);
-  box.append(xButton("Browse all " + x86.tools.length + " tools", () => xShow("Tools")));
+  box.append(xButton(tr("Browse all ") + x86.tools.length + tr(" tools"), () => xShow("Tools")));
 }
 
 function xPair(body, current) {
@@ -182,20 +182,20 @@ function xPair(body, current) {
   const watches = x86.inventory.phones.filter((d) => xFamily(d.model) === "Apple Watch" && xUsable(d));
   const tool = x86.tools.find((t) => t.name === "sim_pair");
   if (!tool || !iPhones.length || !watches.length) {
-    body.append(xNode("p","Select an installed iPhone and Apple Watch to start them together. The native Pair action can also create a watch.", "x86-copy"));
+    body.append(xNode("p",tr("Select an installed iPhone and Apple Watch to start them together. The native Pair action can also create a watch."), "x86-copy"));
     return;
   }
   const first = xNode("select"), second = xNode("select");
   xOptions(first,iPhones.map((d) => [d.name,d.name]),current.name);
   xOptions(second,watches.map((d) => [d.name,d.name]),current.name);
   const output = xNode("div", "", "x86-copy");
-  const pair = xButton("Pair devices", () => {
+  const pair = xButton(tr("Pair devices"), () => {
     const args = {phone:first.value,watch:second.value,together:true,apply:false};
-    confirmSheet({ title:"Pair these devices?", context:args.phone + " + " + args.watch,
-      lines:["They will start together and use the new pairing at their next boot."],
-      action:"Pair",run:() => xRun(tool,args,output,pair) });
+    confirmSheet({ title:tr("Pair these devices?"), context:args.phone + " + " + args.watch,
+      lines:[tr("They will start together and use the new pairing at their next boot.")],
+      action:tr("Pair"),run:() => xRun(tool,args,output,pair) });
   },true);
-  const show = xButton("Show both in Studio", async () => {
+  const show = xButton(tr("Show both in Studio"), async () => {
     show.disabled = true;
     try {
       // Ordered starts let x86Sim start a companion automatically.
@@ -214,7 +214,7 @@ async function xLive(box, device, epoch) {
     const { phones } = await xRequest("stats");
     if (epoch !== x86.epoch) return;
     const d = phones.find((p) => p.name === device.name && (!device.id || p.id === device.id));
-    if (!d) return box.replaceChildren(xNode("span","Device not found. Refresh the catalog.", "x86-copy"));
+    if (!d) return box.replaceChildren(xNode("span",tr("Device not found. Refresh the catalog."), "x86-copy"));
     const stat = (k,v) => {
       const field = xNode("div",k,"x86-stat");
       field.append(xNode("strong",v));
@@ -226,17 +226,17 @@ async function xLive(box, device, epoch) {
       seconds < 3600 ? Math.floor(seconds/60) + " min" : Math.floor(seconds/3600) + " h " + Math.floor(seconds/60)%60 + " m";
     const spec = x86.inventory?.specs?.[device.model];
     const summary = [
-      d.paused ? "Paused" : d.state,
+      d.paused ? tr("Paused") : d.state,
       spec && spec.width + " × " + spec.height + " px",
-      d.processes != null && d.processes + " processes",
-      d.gpu_buffers && "Buffers " + d.gpu_buffers,
+      d.processes != null && d.processes + tr(" processes"),
+      d.gpu_buffers && tr("Buffers ") + d.gpu_buffers,
     ];
-    box.replaceChildren(xBox("x86-stats",stat("Memory",mb(d.memory_mb)),
-      stat("CPU",Number.isFinite(d.cpu_pct) ? Math.round(d.cpu_pct) + "%" : "—"),stat("Up for",since)),
-      xNode("div",[d.gpu_memory_mb != null && "+ " + mb(d.gpu_memory_mb) + " GPU helper",d.gpu_name || d.gpu_short].filter(Boolean).join(" · "),"x86-copy"),
+    box.replaceChildren(xBox("x86-stats",stat(tr("Memory"),mb(d.memory_mb)),
+      stat("CPU",Number.isFinite(d.cpu_pct) ? Math.round(d.cpu_pct) + "%" : "—"),stat(tr("Up for"),since)),
+      xNode("div",[d.gpu_memory_mb != null && "+ " + mb(d.gpu_memory_mb) + tr(" GPU helper"),d.gpu_name || d.gpu_short].filter(Boolean).join(" · "),"x86-copy"),
       xNode("div",summary.filter(Boolean).join(" · "),"x86-copy"));
   } catch (e) {
-    if (epoch === x86.epoch) box.replaceChildren(xNode("p",e.message,"x86-copy x86-error"));
+    if (epoch === x86.epoch) box.replaceChildren(xNode("p",uiError(e.message),"x86-copy x86-error"));
   } finally {
     if (epoch === x86.epoch && $("x86Dialog").open) x86.timer = setTimeout(() => xLive(box,device,epoch),3000);
   }

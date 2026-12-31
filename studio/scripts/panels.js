@@ -77,7 +77,7 @@ function openLogs(target) {
   $("logsProcessField").hidden = !vphone;
   openPanel("logsDialog", c.el.querySelector(".more"));
   if (vphone && !$("logsProcess").value.trim()) {
-    setLogsStatus("Enter the app's process name, then press Enter.");
+    setLogsStatus(tr("Enter the app's process name, then press Enter."));
     $("logsProcess").focus();
     return;
   }
@@ -106,26 +106,26 @@ function renderLogs() {
   box.hidden = !lines.length;
   box.dataset.lines = String(lines.length);
   $("logsEmpty").hidden = !!lines.length || !logs.at;
-  $("logsEmpty").textContent = query && all.length ? "No line contains “" + $("logsFilter").value.trim() + "”." : "The device returned no log lines.";
+  $("logsEmpty").textContent = query && all.length ? tr("No line contains “") + $("logsFilter").value.trim() + "”." : tr("The device returned no log lines.");
   $("logsCopy").disabled = !lines.length;
-  $("logsCopy").querySelector("span").textContent = query ? "Copy matching lines" : "Copy lines";
+  $("logsCopy").querySelector("span").textContent = query ? tr("Copy matching lines") : tr("Copy lines");
   if (!logs.at) return;
   let time = "";
   try {
     time = logs.at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
   } catch {}
   setLogsStatus(query
-    ? lines.length + " of " + all.length + " lines match"
-    : (all.length === 1 ? "1 line" : all.length + " lines") + (time ? " · read at " + time : ""));
+    ? lines.length + tr(" of ") + all.length + tr(" lines match")
+    : (all.length === 1 ? tr("1 line") : all.length + tr(" lines")) + (time ? tr(" · read at ") + time : ""));
 }
 async function readLogs() {
   const c = cards.get(logs.target);
-  if (!c) return setLogsStatus("This device is no longer running.", true);
+  if (!c) return setLogsStatus(tr("This device is no longer running."), true);
   const args = { target: logs.target, lines: Number($("logsLines").value) || 80 };
   if (c.engine === "vphone") {
     const process = $("logsProcess").value.trim();
     if (!process) {
-      setLogsStatus("Enter the app's process name first.", true);
+      setLogsStatus(tr("Enter the app's process name first."), true);
       $("logsProcess").focus();
       return;
     }
@@ -133,7 +133,7 @@ async function readLogs() {
   }
   const seq = ++logs.seq;
   $("logsRefresh").disabled = true;
-  setLogsStatus(args.process ? "Sampling " + args.process + " for 2 seconds…" : "Reading logs…");
+  setLogsStatus(args.process ? tr("Sampling ") + args.process + tr(" for 2 seconds…") : tr("Reading logs…"));
   try {
     const reply = JSON.parse(await call("device_logs", args));
     if (seq !== logs.seq) return;
@@ -143,7 +143,7 @@ async function readLogs() {
     // Newest lines are at the bottom.
     $("logsBox").scrollTop = $("logsBox").scrollHeight || 0;
   } catch (err) {
-    if (seq === logs.seq) setLogsStatus(err.message, true);
+    if (seq === logs.seq) setLogsStatus(uiError(err.message), true);
   } finally {
     if (seq === logs.seq) $("logsRefresh").disabled = false;
   }

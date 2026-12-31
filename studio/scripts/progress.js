@@ -52,28 +52,28 @@ function liveElapsed(ms) {
 // (Studio's stepLabel for progress.index); the runner's label otherwise.
 function progressText(p, now, run) {
   if (!p) return "";
-  if (p.state === "passed") return "Passed · " + p.total + (p.total === 1 ? " step" : " steps");
+  if (p.state === "passed") return tr("Passed · ") + p.total + (p.total === 1 ? tr(" step") : tr(" steps"));
   if (p.state === "failed") {
     const last = p.completed[p.completed.length - 1];
-    if (last && !last.ok) return "Failed at step " + last.step + " of " + p.total;
-    return !run?.args?.farm && p.step === p.total && p.phase !== "step" ? "Failed reading the screen" : "Failed";
+    if (last && !last.ok) return tr("Failed at step ") + last.step + tr(" of ") + p.total;
+    return !run?.args?.farm && p.step === p.total && p.phase !== "step" ? tr("Failed reading the screen") : tr("Failed");
   }
-  if (p.phase === "queued") return "Queued";
-  if (p.phase === "boot") return "Starting device…";
-  if (p.phase === "stopping") return "Stopping device…";
-  if (p.phase === "snapshot") return "Reading the screen…";
-  if (p.phase === "evidence") return "Saving evidence…";
-  if (!p.step) return "Starting…";
+  if (p.phase === "queued") return tr("Queued");
+  if (p.phase === "boot") return tr("Starting device…");
+  if (p.phase === "stopping") return tr("Stopping device…");
+  if (p.phase === "snapshot") return tr("Reading the screen…");
+  if (p.phase === "evidence") return tr("Saving evidence…");
+  if (!p.step) return tr("Starting…");
   const took = Number.isFinite(now) && p.stepStartedMs ? liveElapsed(Math.max(0, now - p.stepStartedMs)) : "";
   const step = run && p.index ? run.args.steps[p.index - 1] : null;
   const label = step ? stepLabel(run, p.index - 1, step.name, "todo") : displayQuotes(p.label);
-  return ["Step " + p.step + " of " + p.total, label, took].filter(Boolean).join(" · ");
+  return [tr("Step ") + p.step + tr(" of ") + p.total, label, took].filter(Boolean).join(" · ");
 }
 // The card badge: short, with the full line as its tooltip.
 function progressBadge(p) {
-  if (!p || p.state !== "running") return "Testing";
-  if (p.phase === "snapshot" || p.phase === "evidence" || !p.step) return "Testing";
-  return "Testing · " + p.step + " of " + p.total;
+  if (!p || p.state !== "running") return tr("Testing");
+  if (p.phase === "snapshot" || p.phase === "evidence" || !p.step) return tr("Testing");
+  return tr("Testing · ") + p.step + tr(" of ") + p.total;
 }
 // The runner's clock: /matrix-status now_ms, else the activity feed's, else ours.
 function runnerNow() {
@@ -117,7 +117,7 @@ function paintProgress(run, target) {
   const p = run.progress.get(target);
   const live = run === currentRun;
   const done = p && p.state !== "running";
-  const text = p ? progressText(p, runnerNow(), run) : "Running · " + clock(performance.now() - run.started);
+  const text = p ? progressText(p, runnerNow(), run) : tr("Running · ") + clock(performance.now() - run.started);
   const view = runSteps.get(target);
   if (view && live && testView === "running") {
     view.step.textContent = text;
@@ -135,7 +135,7 @@ function paintProgress(run, target) {
     const failed = p.state === "failed";
     const at = failed ? p.completed[p.completed.length - 1] : null;
     setBadge(target, failed ? "failed" : "passed",
-      failed ? "Failed" + (at && !at.ok && at.step ? " · step " + at.step + " of " + p.total : "") : "Passed");
+      failed ? tr("Failed") + (at && !at.ok && at.step ? tr(" · step ") + at.step + tr(" of ") + p.total : "") : tr("Passed"));
   } else if (!done && badge?.[0] === "running") setBadge(target, "running", progressBadge(p), p ? text : "");
 }
 // Ticks, one per step of this device: passed, current, failed, still to run.
@@ -157,7 +157,7 @@ function paintTrack(run, target, p, view) {
   view.key = key;
   const plan = targetSteps(run, target);
   track.setAttribute("role", "img");
-  track.setAttribute("aria-label", states.filter((s) => s === "ok").length + " of " + p.total + " steps passed");
+  track.setAttribute("aria-label", states.filter((s) => s === "ok").length + tr(" of ") + p.total + tr(" steps passed"));
   track.replaceChildren();
   states.forEach((state, i) => {
     const tick = document.createElement("span");
@@ -165,7 +165,7 @@ function paintTrack(run, target, p, view) {
     const [step, index] = plan[i] || [];
     const done = p.completed.find((c) => c.step === i + 1);
     const label = step ? stepLabel(run, index, step.name, state === "ok" ? "ok" : state === "fail" ? "fail" : "todo") : "";
-    tick.title = ["Step " + (i + 1), label, done && Number.isFinite(done.ms) ? duration(done.ms) : ""]
+    tick.title = [tr("Step ") + (i + 1), label, done && Number.isFinite(done.ms) ? duration(done.ms) : ""]
       .filter(Boolean).join(" · ");
     track.append(tick);
   });

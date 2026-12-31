@@ -47,8 +47,8 @@ function staticItems() {
   for (const c of commands.values()) {
     if (c.when && !c.when()) continue;
     items.push({
-      key: c.id, label: c.label, sub: c.sub, section: c.section, icon: c.icon, keys: c.keys, run: c.run,
-      why: c.why ? c.why() : "", current: c.current ? c.current() : false, words: c.keywords,
+      key: c.id, label: tr(c.label), sub: tr(c.sub), section: c.section, icon: c.icon, keys: c.keys, run: c.run,
+      why: c.why ? c.why() : "", current: c.current ? c.current() : false, words: c.label + " " + c.keywords,
     });
   }
   return items;
@@ -59,7 +59,7 @@ function deviceListItems() {
   for (const c of cards.values()) {
     const target = c.target;
     items.push({
-      key: "go:" + target, label: "Go to " + displayName(c), sub: target, mono: true, section: "Devices",
+      key: "go:" + target, label: tr("Go to ") + displayName(c), sub: target, mono: true, section: "Devices",
       icon: c.engine === "Android" ? "android" : "apple", keys: n < 9 ? [String(n + 1)] : [],
       run: () => goToDevice(target), words: [c.platform, c.engine, c.detail].join(" "),
     });
@@ -71,15 +71,15 @@ function deviceListItems() {
       key: "start:" + item.kind + ":" + item.startKey, label: item.action + " " + item.name,
       sub: item.engine || item.sub, section: "Devices", icon: item.ios ? "apple" : "android",
       run: () => item.run(),
-      why: item.foreign ? (foreignWho(item.foreign) || "Something") + " is starting this device"
-        : starting.has(item.startKey) ? "Already starting" : "",
+      why: item.foreign ? (foreignWho(item.foreign) || tr("Something")) + tr(" is starting this device")
+        : starting.has(item.startKey) ? tr("Already starting") : "",
       words: [item.sub, item.hint, item.tag].join(" "),
     });
     // Saved and connected devices keep a name before they start. Listed
     // only for a query, so the empty palette stays short.
     if (item.nameKey && !starting.has(item.startKey))
       items.push({
-        key: "rename:" + item.nameKey, label: "Rename " + item.name, sub: item.engine || item.sub,
+        key: "rename:" + item.nameKey, label: tr("Rename ") + item.name, sub: item.engine || item.sub,
         section: "Devices", icon: "rename", queryOnly: true, run: () => renameSaved(item.nameKey),
         words: ["name label", item.sub, item.tag].join(" "),
       });
@@ -102,22 +102,22 @@ function deviceActionItems(c, selected) {
   const section = "device:" + c.target;
   const words = [displayName(c), c.target, c.platform, c.engine, c.detail].join(" ");
   const items = [
-    { id: "copy-id", label: "Copy agent ID", sub: c.target, mono: true, icon: "copy", rank: 4, run: () => c.copyId() },
+    { id: "copy-id", label: tr("Copy agent ID"), sub: c.target, mono: true, icon: "copy", rank: 4, run: () => c.copyId() },
     {
-      id: "test", label: "Run a test on this device", icon: "play", rank: 5, run: () => testDevice(c.target),
-      why: matrixBusy ? "A test is already running" : "",
+      id: "test", label: tr("Run a test on this device"), icon: "play", rank: 5, run: () => testDevice(c.target),
+      why: matrixBusy ? tr("A test is already running") : "",
     },
   ];
   for (const a of c.actions) {
     if (a.button.hidden) continue;
     items.push({
       id: a.id, label: a.button.title, icon: a.icon, rank: a.rank, danger: a.danger, keys: a.keys,
-      run: () => a.button.onclick(), why: a.button.disabled ? a.why || "Not available right now" : "",
+      run: () => a.button.onclick(), why: a.button.disabled ? a.why || tr("Not available right now") : "",
       current: a.current ? a.current() : false,
     });
   }
   for (const item of items) {
-    if (!item.why && c.testing && !TEST_SAFE.has(item.id.split(":")[0])) item.why = "A test is running on this device";
+    if (!item.why && c.testing && !TEST_SAFE.has(item.id.split(":")[0])) item.why = tr("A test is running on this device");
     if (!selected) item.keys = [];
     item.key = section + ":" + item.id;
     item.section = section;
@@ -167,7 +167,7 @@ function matchScore(item, tokens) {
   return item.why ? score - 30 : score;
 }
 function sectionInfo(key) {
-  if (!key.startsWith("device:")) return { title: key };
+  if (!key.startsWith("device:")) return { title: tr(key) };
   const c = cards.get(key.slice(7));
   return { title: c ? displayName(c) : key.slice(7), sub: key.slice(7), icon: c?.engine === "Android" ? "android" : "apple" };
 }
@@ -266,7 +266,7 @@ function paletteRow(item, index, tokens) {
     mark.innerHTML = ICONS.check;
     const text = document.createElement("span");
     text.className = "sr-only";
-    text.textContent = "Current";
+    text.textContent = tr("Current");
     mark.append(text);
     end.append(mark);
   }
@@ -328,7 +328,7 @@ function renderPalette() {
   if (!n) {
     const empty = document.createElement("p");
     empty.className = "pal-empty";
-    empty.textContent = "No devices or actions match “" + query.trim() + "”";
+    empty.textContent = tr("No devices or actions match “") + query.trim() + "”";
     list.append(empty);
   }
   const first = palette.rows.findIndex((entry) => !entry.item.why);

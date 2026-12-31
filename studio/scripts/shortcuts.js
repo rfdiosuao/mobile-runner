@@ -50,7 +50,7 @@ function onShortcut(e) {
   else if (key === "i") inspectShortcut();
   else if (key === "p") perfShortcut();
   else if (key === "t") {
-    if ($("matrixBtn").disabled && !matrixBusy) notify("Start a device to run a test.");
+    if ($("matrixBtn").disabled && !matrixBusy) notify(tr("Start a device to run a test."));
     else $("matrixBtn").onclick();
   } else if (key === "r" && e.shiftKey) reloadShortcut();
   else if (/^[1-9]$/.test(key)) {
@@ -65,9 +65,9 @@ document.addEventListener("keydown", onShortcut);
 function reloadShortcut() {
   const target = paletteDevice();
   const c = target && cards.get(target);
-  if (!c) return notify(cards.size ? "Select a device first." : "Start a device first.");
-  if (!c.reload) return notify(displayName(c) + " can't reload apps. Install and launch from its More menu.");
-  if (c.testing) return notify("A test is running on " + displayName(c) + ".");
+  if (!c) return notify(cards.size ? tr("Select a device first.") : tr("Start a device first."));
+  if (!c.reload) return notify(displayName(c) + tr(" can't reload apps. Install and launch from its More menu."));
+  if (c.testing) return notify(tr("A test is running on ") + displayName(c) + ".");
   return c.reload();
 }
 // Files dropped outside a compatible device screen would make the
@@ -110,7 +110,7 @@ document.addEventListener("drop", (e) => {
   setDragKind("");
   if (e.defaultPrevented) return;
   e.preventDefault();
-  if (e.dataTransfer?.files?.length) notify("Drop the file on an Android, x86Sim or iPhone VM screen to install it.");
+  if (e.dataTransfer?.files?.length) notify(tr("Drop the file on an Android, x86Sim or iPhone VM screen to install it."));
 });
 function closeActions() {
   const menu = document.querySelector(".action-list:not([hidden])");

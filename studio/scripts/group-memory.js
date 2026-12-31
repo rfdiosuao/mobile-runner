@@ -28,7 +28,7 @@ function summarizeGroupMemory(samples) {
   for (const sample of samples) {
     const part = sample.proportional ?? (sample.kind === "pss" ? sample.mem : null);
     if (sample.state !== "ready" || part === null) {
-      lines.push(sample.target + " · No proportional reading");
+      lines.push(sample.target + tr(" · No proportional reading"));
       continue;
     }
     cost += part;
@@ -45,17 +45,17 @@ function summarizeGroupMemory(samples) {
         helpers++;
       } else unknown++;
     }
-    lines.push(sample.target + " · " + perfMibText(part) + " proportional" + perfPageText(sample));
+    lines.push(sample.target + " · " + perfMibText(part) + tr(" proportional") + perfPageText(sample));
   }
   const header = [];
   if (measured) {
-    header.push(perfMibText(cost) + " estimated for " + measured + " of " + samples.length + " devices");
-    if (split === measured) header.push(perfMibText(exclusive) + " private · " +
-      perfMibText(cost - exclusive) + " share of common pages");
-    if (helpers) header.push("Separate GPU helpers · " + perfMibText(helperCost) +
-      " attributed to " + devicesText(helpers) + " (host RAM)");
-    if (unknown) header.push("GPU helper sharing unknown for " + devicesText(unknown) + ".");
-    header.push("Device totals exclude separate GPU helpers. Other processes can also share these pages.");
+    header.push(perfMibText(cost) + tr(" estimated for ") + measured + tr(" of ") + samples.length + tr(" devices"));
+    if (split === measured) header.push(perfMibText(exclusive) + tr(" private · ") +
+      perfMibText(cost - exclusive) + tr(" share of common pages"));
+    if (helpers) header.push(tr("Separate GPU helpers · ") + perfMibText(helperCost) +
+      tr(" attributed to ") + devicesText(helpers) + tr(" (host RAM)"));
+    if (unknown) header.push(tr("GPU helper sharing unknown for ") + devicesText(unknown) + ".");
+    header.push(tr("Device totals exclude separate GPU helpers. Other processes can also share these pages."));
   }
   const complete = (key) => samples.length && samples.every((s) => s.state === "ready" && s[key] !== null)
     ? samples.reduce((sum, s) => sum + s[key], 0) : null;
@@ -65,16 +65,16 @@ function summarizeGroupMemory(samples) {
   const overlap = intersection("overlap"), translated = intersection("translated");
   const springboard = translated === null ? intersection("springboard") : null;
   if (overlap !== null) header.push(perfMibText(overlap) +
-    " of Quick Boot pages marked shared at the same offsets on all selected devices. This includes Android and does not measure RAM saved.");
+    tr(" of Quick Boot pages marked shared at the same offsets on all selected devices. This includes Android and does not measure RAM saved."));
   if (translated !== null) header.push(perfMibText(translated) +
-    " of translated code and indexes resident at matching shared offsets across all selected x86Sim devices. App data stays separate.");
+    tr(" of translated code and indexes resident at matching shared offsets across all selected x86Sim devices. App data stays separate."));
   if (springboard !== null) header.push(perfMibText(springboard) +
-    " of shared code and indexes in SpringBoard only, across all selected x86Sim devices. Full device comparison unavailable.");
+    tr(" of shared code and indexes in SpringBoard only, across all selected x86Sim devices. Full device comparison unavailable."));
   const commit = complete("commit");
   if (commit !== null)
-    header.push(perfMibText(commit) + " private commit · Windows tracks this separately from resident RAM.");
+    header.push(perfMibText(commit) + tr(" private commit · Windows tracks this separately from resident RAM."));
   if (samples.some((s) => s.ksm !== null))
-    header.push("Linux can merge identical pages within one device. KSM totals include repeated mappings.");
+    header.push(tr("Linux can merge identical pages within one device. KSM totals include repeated mappings."));
   return {
     text: [...header, ...lines].join("\n"),
     commit, overlap, translated, springboard, ksm: complete("ksm"),
@@ -91,40 +91,40 @@ async function sampleGroup({ targets, sessions }) {
     const session = sessions[i];
     const row = rows.find((r) => r.target === target && r.session === session);
     if (!row?.performance || cards.get(target)?.session !== session)
-      throw new Error("Session changed or no measurements returned. Refresh the selection.");
+      throw new Error(tr("Session changed or no measurements returned. Refresh the selection."));
     return perfReading({ ...row.performance, target, session });
   }));
 }
 
-function compareGroupMemory(before, after, label = "Before → after install") {
+function compareGroupMemory(before, after, label = tr("Before → after install")) {
   if (before.cost === null || after.cost === null)
-    return "Incomplete readings. No group comparison is available.";
+    return tr("Incomplete readings. No group comparison is available.");
   const change = (a, b) => {
     const delta = Math.round((b - a) * 10) / 10;
-    return a.toFixed(1) + " → " + b.toFixed(1) + " MiB (" + (delta > 0 ? "+" : "") + delta.toFixed(1) + ")";
+    return a.toFixed(1) + " → " + b.toFixed(1) + tr(" MiB (") + (delta > 0 ? "+" : "") + delta.toFixed(1) + ")";
   };
-  const lines = [label + " · selected devices",
-    "Proportional " + change(before.cost, after.cost)];
+  const lines = [label + tr(" · selected devices"),
+    tr("Proportional ") + change(before.cost, after.cost)];
   if (before.private !== null && after.private !== null) {
-    lines.push("Private " + change(before.private, after.private),
-      "Share of common pages " + change(before.cost - before.private, after.cost - after.private));
+    lines.push(tr("Private ") + change(before.private, after.private),
+      tr("Share of common pages ") + change(before.cost - before.private, after.cost - after.private));
   }
   if (Number.isFinite(before.overlap) && Number.isFinite(after.overlap)) {
-    lines.push("Quick Boot overlap across all selected devices " + change(before.overlap, after.overlap),
-      "This counts shared startup pages, including Android. It does not measure RAM saved by the app.");
+    lines.push(tr("Quick Boot overlap across all selected devices ") + change(before.overlap, after.overlap),
+      tr("This counts shared startup pages, including Android. It does not measure RAM saved by the app."));
   }
   if (Number.isFinite(before.translated) && Number.isFinite(after.translated))
-    lines.push("Shared x86Sim code and index overlap " + change(before.translated, after.translated),
-      "The overlap covers all selected devices and does not measure app savings.");
+    lines.push(tr("Shared x86Sim code and index overlap ") + change(before.translated, after.translated),
+      tr("The overlap covers all selected devices and does not measure app savings."));
   if (Number.isFinite(before.springboard) && Number.isFinite(after.springboard))
-    lines.push("Shared x86Sim code and indexes in SpringBoard only " + change(before.springboard, after.springboard));
+    lines.push(tr("Shared x86Sim code and indexes in SpringBoard only ") + change(before.springboard, after.springboard));
   if (before.commit !== null && after.commit !== null)
-    lines.push("Private commit (separate) " + change(before.commit, after.commit));
+    lines.push(tr("Private commit (separate) ") + change(before.commit, after.commit));
   if (before.ksm !== null && after.ksm !== null)
-    lines.push("KSM mappings counted in full " + change(before.ksm, after.ksm));
+    lines.push(tr("KSM mappings counted in full ") + change(before.ksm, after.ksm));
   if (before.swap !== null && after.swap !== null)
-    lines.push("Proportional swap " + change(before.swap, after.swap));
-  lines.push("Other activity can affect these readings. Separate GPU helpers are excluded.");
+    lines.push(tr("Proportional swap ") + change(before.swap, after.swap));
+  lines.push(tr("Other activity can affect these readings. Separate GPU helpers are excluded."));
   return lines.join("\n");
 }
 
@@ -134,7 +134,7 @@ async function compareAfterUpload(selection, before, revision) {
   const valid = () => revision === groupMeter.revision && groupMeter.key === groupMemoryKey(liveSelection());
   if (!valid()) return;
   const output = $("groupReadings");
-  output.textContent = "Reading memory after install…";
+  output.textContent = tr("Reading memory after install…");
   try {
     // Let any cached pre-install process sample expire (profile::MIN_INTERVAL).
     await new Promise((resolve) => setTimeout(resolve, 1100));
@@ -142,7 +142,7 @@ async function compareAfterUpload(selection, before, revision) {
     const after = await sampleGroup(selection);
     if (valid()) output.textContent = compareGroupMemory(before, after);
   } catch {
-    if (valid()) output.textContent = "After-install memory unavailable. Check the installation results below.";
+    if (valid()) output.textContent = tr("After-install memory unavailable. Check the installation results below.");
   }
 }
 
@@ -150,7 +150,7 @@ async function compareAfterUpload(selection, before, revision) {
 // overstate savings, so a later manual measurement finishes the comparison.
 async function trimGroup(selection, before, valid) {
   if (before.cost === null || before.commit === null)
-    return "Incomplete Windows readings. No working sets were trimmed.";
+    return tr("Incomplete Windows readings. No working sets were trimmed.");
   const { targets, sessions } = selection;
   groupMeter.beforeTrim = null;
   const failed = [];
@@ -171,11 +171,11 @@ async function trimGroup(selection, before, valid) {
   }
   if (!valid()) return "";
   const count = targets.length - failed.length;
-  const lines = ["Trim confirmed on " + count + " of " + targets.length + "."];
-  if (failed.length) lines.push("Unconfirmed · " + failed.join(", "));
+  const lines = [tr("Trim confirmed on ") + count + tr(" of ") + targets.length + "."];
+  if (failed.length) lines.push(tr("Unconfirmed · ") + failed.join(", "));
   if (count) {
     groupMeter.beforeTrim = before;
-    lines.push("Use the app, then measure again. Windows may bring pages back. Private commit can stay high.");
+    lines.push(tr("Use the app, then measure again. Windows may bring pages back. Private commit can stay high."));
   }
   return lines.join("\n");
 }
@@ -191,7 +191,7 @@ async function groupMemoryAction(trim) {
   groupMeter.busy = true;
   renderGroupMemory(selection);
   renderGroupInstall(selection);
-  output.textContent = trim ? "Reading memory before trim…" : "Reading host memory…";
+  output.textContent = trim ? tr("Reading memory before trim…") : tr("Reading host memory…");
   try {
     const reading = await sampleGroup(selection);
     if (!valid()) return;
@@ -201,12 +201,12 @@ async function groupMemoryAction(trim) {
     } else {
       const before = groupMeter.beforeTrim;
       if (before && reading.cost !== null) {
-        output.textContent = compareGroupMemory(before, reading, "Before trim → now") + "\n" + reading.text;
+        output.textContent = compareGroupMemory(before, reading, tr("Before trim → now")) + "\n" + reading.text;
         groupMeter.beforeTrim = null;
       } else output.textContent = reading.text;
     }
   } catch (e) {
-    if (valid()) output.textContent = scrubSecrets(e.message);
+    if (valid()) output.textContent = uiError(scrubSecrets(e.message));
   } finally {
     groupMeter.busy = false;
     renderGroupMemory(liveSelection());

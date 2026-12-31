@@ -2,8 +2,8 @@ function iconBtn(icon, title, onClick, extraClass) {
   const b = document.createElement("button");
   b.type = "button";
   b.className = ("icon-btn sm " + (extraClass || "")).trim();
-  b.title = title;
-  b.setAttribute("aria-label", title);
+  b.title = tr(title);
+  b.setAttribute("aria-label", tr(title));
   b.innerHTML = ICONS[icon];
   b.onclick = onClick;
   return b;
@@ -13,8 +13,8 @@ function hostCheck(engine, args = {}) {
   const check = document.createElement("button");
   check.type = "button";
   check.className = "btn sm check-" + engine;
-  check.textContent = vphone ? "Check iPhone VM files" : "Check x86Sim requirements";
-  if (vphone) check.title = "Check the vphone VM files and tools";
+  check.textContent = vphone ? tr("Check iPhone VM files") : tr("Check x86Sim requirements");
+  if (vphone) check.title = tr("Check the vphone VM files and tools");
   const report = document.createElement("div");
   report.hidden = true;
   report.className = "host-report";
@@ -22,16 +22,16 @@ function hostCheck(engine, args = {}) {
   check.onclick = async () => {
     check.disabled = true;
     report.hidden = false;
-    report.textContent = vphone ? "Checking the launcher and VM files…" : "Checking host, graphics and installed runtimes…";
+    report.textContent = vphone ? tr("Checking the launcher and VM files…") : tr("Checking host, graphics and installed runtimes…");
     try {
       const data = JSON.parse(await call("check_" + engine, args));
       const summary = document.createElement("strong");
       summary.textContent = data.ready
-        ? (vphone ? "File checks passed. Boot and graphics are untested." : "Host checks passed. No phone was started.")
-        : "Some requirements are missing. No phone was started.";
+        ? (vphone ? tr("File checks passed. Boot and graphics are untested.") : tr("Host checks passed. No phone was started."))
+        : tr("Some requirements are missing. No phone was started.");
       if (vphone && data.shared_memory_sufficient === false) {
-        summary.textContent = (data.ready ? "File checks passed. " : "Some files are missing. ") +
-          "The Linux launcher needs more space in /dev/shm before boot.";
+        summary.textContent = (data.ready ? tr("File checks passed. ") : tr("Some files are missing. ")) +
+          tr("The Linux launcher needs more space in /dev/shm before boot.");
       }
       const allPassed = !!data.ready && data.shared_memory_sufficient !== false;
       summary.className = "check-summary " + (allPassed ? "lvl-ok" : "lvl-fail");
@@ -47,17 +47,17 @@ function hostCheck(engine, args = {}) {
           const line = document.createElement("div");
           line.className = "check-item lvl-" + level;
           const title = document.createElement("strong");
-          title.textContent = ({ fail: "Missing", warn: "Check", ok: "OK" })[level] + " · " + item.name;
-          line.append(title, document.createElement("br"), document.createTextNode(item.detail));
+          title.textContent = ({ fail: tr("Missing"), warn: tr("Check"), ok: tr("OK") })[level] + " · " + tr(item.name);
+          line.append(title, document.createElement("br"), document.createTextNode(uiError(item.detail)));
           if (item.fix) {
             const fix = document.createElement("span");
             fix.className = "fix";
-            fix.textContent = item.fix;
+            fix.textContent = tr(item.fix);
             const copy = document.createElement("button");
             copy.type = "button";
             copy.className = "btn sm ghost copy-fix";
-            copy.textContent = "Copy";
-            copy.title = "Copy this step";
+            copy.textContent = tr("Copy");
+            copy.title = tr("Copy this step");
             copy.onclick = () => copyText(item.fix, copy);
             line.append(document.createElement("br"), fix, copy);
           }
@@ -72,12 +72,12 @@ function hostCheck(engine, args = {}) {
         }
       }
       if (passed) {
-        passed.children[0].textContent = passed.children.length - 1 === 1 ? "1 check passed" : passed.children.length - 1 + " checks passed";
+        passed.children[0].textContent = passed.children.length - 1 === 1 ? tr("1 check passed") : passed.children.length - 1 + tr(" checks passed");
         report.append(passed);
       }
-      if (data.truncated) report.append(document.createTextNode("Some details were omitted."));
+      if (data.truncated) report.append(document.createTextNode(tr("Some details were omitted.")));
     } catch (error) {
-      report.textContent = error.message;
+      report.textContent = uiError(error);
       noteCheck(engine, false);
     } finally {
       check.disabled = false;
@@ -92,11 +92,11 @@ function phonePicker(input) {
   const find = document.createElement("button");
   find.type = "button";
   find.className = "btn";
-  find.textContent = "Find x86Sim devices";
+  find.textContent = tr("Find x86Sim devices");
   const list = document.createElement("div");
   list.className = "phone-list";
   list.setAttribute("aria-live", "polite");
-  const manage = xButton("Browse models and runtimes", () => {
+  const manage = xButton(tr("Browse models and runtimes"), () => {
     const view = input === $("pairPhone") ? "pairDialog" : "addDialog";
     closeNewDevice();
     return openX86("Devices", input.value, { input, view });
@@ -104,7 +104,7 @@ function phonePicker(input) {
   picker.append(find, list, ...hostCheck("x86sim"), manage);
   find.onclick = async () => {
     find.disabled = true;
-    list.textContent = "Checking local devices…";
+    list.textContent = tr("Checking local devices…");
     try {
       const data = JSON.parse(await call("list_x86sim"));
       xInventory(data);
@@ -123,9 +123,9 @@ function phonePicker(input) {
         };
         list.append(choose);
       }
-      if (!list.children.length) list.textContent = "No installed devices. Choose a model to create one.";
+      if (!list.children.length) list.textContent = tr("No installed devices. Choose a model to create one.");
     } catch (error) {
-      list.textContent = error.message;
+      list.textContent = uiError(error);
     } finally {
       find.disabled = false;
     }
@@ -155,9 +155,9 @@ function renderBackendFields() {
   const backend = $("fBackend").value;
   // "Create a new one instead" only where a create flow exists.
   $("createPhoneBtn").hidden = backend !== "start_android" && backend !== "boot_vphone";
-  const [title, lead] = BACKEND_COPY[backend] || ["Connect a device", ""];
-  $("addTitle").textContent = title;
-  $("addLead").textContent = lead;
+  const [title, lead] = BACKEND_COPY[backend] || [tr("Connect a device"), ""];
+  $("addTitle").textContent = tr(title);
+  $("addLead").textContent = tr(lead);
   $("submitAdd").textContent = submitLabel(backend);
   $("fIsimField").hidden = backend !== "isim";
   $("fAdbHint").hidden = backend !== "attach_android";
@@ -170,10 +170,10 @@ function renderBackendFields() {
       wdaGroup = document.createElement("details");
       wdaGroup.className = "disclosure";
       const title = document.createElement("summary");
-      title.textContent = "Physical iPhone with preinstalled WDA";
+      title.textContent = tr("Physical iPhone with preinstalled WDA");
       const hint = document.createElement("div");
       hint.className = "hint-box";
-      hint.textContent = "Appium on Windows or Linux requires iOS 18+, a prepared RemoteXPC connection and a signed, preinstalled WebDriverAgent (WDA). Enter the phone’s UDID above and fill in both fields below. Leave both blank for a simulator.";
+      hint.textContent = tr("Appium on Windows or Linux requires iOS 18+, a prepared RemoteXPC connection and a signed, preinstalled WebDriverAgent (WDA). Enter the phone’s UDID above and fill in both fields below. Leave both blank for a simulator.");
       wdaGroup.append(title, hint);
       wrap.append(wdaGroup);
     }
@@ -184,12 +184,12 @@ function renderBackendFields() {
       i.type = "checkbox";
       i.name = k;
       i.checked = def;
-      l.append(i, document.createTextNode(label));
+      l.append(i, document.createTextNode(tr(label)));
       wrap.append(l);
     } else {
       const l = document.createElement("label");
       l.className = "field";
-      l.textContent = label;
+      l.textContent = tr(label);
       const i = document.createElement("input");
       i.name = k;
       i.spellcheck = false;
@@ -211,7 +211,7 @@ function renderBackendFields() {
       if (k === "port" && backend === "boot_vphone") {
         const hint = document.createElement("span");
         hint.className = "field-hint";
-        hint.textContent = "QMP port · leave blank to pick one automatically";
+        hint.textContent = tr("QMP port · leave blank to pick one automatically");
         l.append(hint);
       }
       (wdaField ? wdaGroup : wrap).append(l);

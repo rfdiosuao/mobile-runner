@@ -49,7 +49,7 @@ function hudText(e, engine, kind = "tap") {
   return "";
 }
 function hudName(e) {
-  return e.secure ? "Secure field" : hudText(e) || "No label";
+  return e.secure ? tr("Secure field") : hudText(e) || tr("No label");
 }
 // The smallest element whose rectangle holds the point, or -1.
 function hudHit(elements, x, y) {
@@ -76,7 +76,7 @@ function addInspectStep(target, kind, text) {
   const [id, what] = INSPECT_STEPS[kind] || [];
   if (!id || !text || !cards.has(target)) return false;
   if (matrixBusy) {
-    notify("A test is running. Add steps when it finishes.");
+    notify(tr("A test is running. Add steps when it finishes."));
     return false;
   }
   // F4: a label read on one device belongs to that device. When the form
@@ -101,9 +101,9 @@ function addInspectStep(target, kind, text) {
   formShows = null;
   updateMatrixFields();
   openTestPanel();
-  matrixStatus("Added " + quoted(text) + " as the " + what +
-    (runsOn > 1 ? " · runs on " + runsOn + " devices" : "") + "." +
-    (wasJson ? " Switched to Guided; your JSON steps are kept." : ""));
+  matrixStatus(tr("Added ") + quoted(text) + tr(" as the ") + tr(what) +
+    (runsOn > 1 ? tr(" · runs on ") + runsOn + tr(" devices") : "") + "." +
+    (wasJson ? tr(" Switched to Guided; your JSON steps are kept.") : ""));
   $(id).focus();
   return true;
 }
@@ -111,9 +111,9 @@ function addInspectStep(target, kind, text) {
 function inspectShortcut() {
   const target = paletteDevice();
   const c = target && cards.get(target);
-  if (!c) return notify(cards.size ? "Select a device first." : "Start a device first.");
-  if (!c.toggleInspect) return notify(displayName(c) + " can't list its elements.");
-  if (c.testing) return notify("A test is running on " + displayName(c) + ".");
+  if (!c) return notify(cards.size ? tr("Select a device first.") : tr("Start a device first."));
+  if (!c.toggleInspect) return notify(displayName(c) + tr(" can't list its elements."));
+  if (c.testing) return notify(tr("A test is running on ") + displayName(c) + ".");
   return c.toggleInspect();
 }
 function testDevice(target, session) {

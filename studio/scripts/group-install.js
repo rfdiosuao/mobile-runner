@@ -10,7 +10,7 @@ function uploadRecipients(file) {
     .filter((i) => uploadExtension(i.dataset.engine) === ext).slice(0, 64);
   if (rows.length < 2) return null;
   const key = JSON.stringify([ext, ...rows.map((i) => [i.value, i.dataset.session])]);
-  return { rows, key, label: ext === "apk" ? "Android device" : "IPA recipient" };
+  return { rows, key, label: ext === "apk" ? tr("Android device") : tr("IPA recipient") };
 }
 function renderRecipientCount(file) {
   const field = $("groupCount");
@@ -20,9 +20,9 @@ function renderRecipientCount(file) {
   if (field.dataset.key === (choices?.key || "")) return;
   field.dataset.key = choices?.key || "";
   const options = choices ? choices.rows.map((_, i) => [
-    String(i + 1), i ? "First " + (i + 1) + " " + choices.label + "s" : "First " + choices.label,
+    String(i + 1), tr(i ? "First {n} {label}s" : "First {label}", i + 1).replace("{label}", () => choices.label),
   ]) : [];
-  xOptions(field, [["", "Use checked devices"], ...options], "");
+  xOptions(field, [["", tr("Use checked devices")], ...options], "");
 }
 $("groupCount").onchange = () => {
   const field = $("groupCount");
@@ -38,7 +38,7 @@ $("groupCount").onchange = () => {
   }
   for (const item of $("matrixTargets").querySelectorAll("input")) item.checked = chosen.has(item);
   updateMatrixFields();
-  announce("Selected " + devicesText(count) + " in list order. Review the checks before installing.");
+  announce(tr("Selected ") + devicesText(count) + tr(" in list order. Review the checks before installing."));
 };
 function liveSelection() {
   const members = [...$("matrixTargets").querySelectorAll("input")].filter((i) => i.checked);
@@ -70,19 +70,19 @@ function renderGroupInstall(selection = liveSelection()) {
   const check = apkToCompare();
   const button = $("groupSend");
   $("groupBuild").accept = ext ? "." + ext : ".apk,.ipa";
-  button.textContent = targets.length ? "Install on " + devicesText(targets.length) : "Install on selected";
+  button.textContent = targets.length ? tr("Install on ") + devicesText(targets.length) : tr("Install on selected");
   let reason = "";
-  if (!targets.length) reason = "Select the devices that should receive this app.";
-  else if (!ext) reason = "Select only Android devices for an APK, or x86Sim and iPhone VMs for an IPA.";
-  else if (!ready) reason = "A selected session changed or is busy. Check the selection.";
-  else if (file && !file.name.toLowerCase().endsWith("." + ext)) reason = "Choose an ." + ext + " for the selected devices.";
-  else if (file && (!file.size || file.size > 256 * 1024 * 1024)) reason = "Choose a non-empty file up to 256 MiB.";
+  if (!targets.length) reason = tr("Select the devices that should receive this app.");
+  else if (!ext) reason = tr("Select only Android devices for an APK, or x86Sim and iPhone VMs for an IPA.");
+  else if (!ready) reason = tr("A selected session changed or is busy. Check the selection.");
+  else if (file && !file.name.toLowerCase().endsWith("." + ext)) reason = tr("Choose an .") + ext + tr(" for the selected devices.");
+  else if (file && (!file.size || file.size > 256 * 1024 * 1024)) reason = tr("Choose a non-empty file up to 256 MiB.");
   else if (check && (check.length > 255 || !check.split(".").every((s) => /^[A-Za-z][A-Za-z0-9_]*$/.test(s))))
-    reason = "Enter a valid Android package name or leave it blank to reinstall.";
+    reason = tr("Enter a valid Android package name or leave it blank to reinstall.");
   button.disabled = !!reason || !file || groupMeter.busy;
   $("groupHint").textContent = reason || (check
-    ? "Skip an installation only when the installed APK matches by SHA-256. Missing or unreadable APKs install as usual."
-    : "Upload once. Each device installs its own copy and keeps its own app data.");
+    ? tr("Skip an installation only when the installed APK matches by SHA-256. Missing or unreadable APKs install as usual.")
+    : tr("Upload once. Each device installs its own copy and keeps its own app data."));
 }
 
 function openGroupInstaller(source) {
@@ -122,15 +122,15 @@ async function installGroupBuild() {
   let before;
   try {
     if ($("groupCompare").checked) {
-      output.textContent = "Reading memory before install…";
+      output.textContent = tr("Reading memory before install…");
       // The session numbers are pinned again by the server before dispatch.
       before = await sampleGroup(selection).catch(() => null);
       if (revision !== groupMeter.revision || groupMeter.key !== groupMemoryKey(liveSelection()))
-        throw new Error("Selection changed. No file was sent.");
+        throw new Error(tr("Selection changed. No file was sent."));
       if (before?.cost == null) before = null;
-      $("groupReadings").textContent = before ? "Before install\n" + before.text : "Before-install memory unavailable.";
+      $("groupReadings").textContent = before ? tr("Before install\n") + before.text : tr("Before-install memory unavailable.");
     }
-    output.textContent = "Installing " + file.name + " on " + devicesText(targets.length) + "…";
+    output.textContent = tr("Installing ") + file.name + tr(" on ") + devicesText(targets.length) + "…";
     const response = await authFetch("/upload-group", {
       method: "POST",
       headers: { "X-Mobile-Ext": ext, "X-Mobile-Sessions": JSON.stringify(sessions),
@@ -140,7 +140,7 @@ async function installGroupBuild() {
     if (!response.ok) throw new Error(await response.text());
     const result = await response.json();
     if (result.results?.length !== targets.length || result.results.some((r, i) => r.target !== targets[i]))
-      throw new Error("Missing device results. Check each device before retrying.");
+      throw new Error(tr("Missing device results. Check each device before retrying."));
     if (ext === "apk") rememberGroupApk(file, result.apk_sha256);
     const kept = (row) => row.ok && row.unchanged_apk_steps?.includes(1);
     for (const [i, row] of result.results.entries()) {
@@ -153,18 +153,18 @@ async function installGroupBuild() {
     const success = result.results.filter((r) => r.ok).length;
     const same = result.results.filter(kept).length;
     const message = same
-      ? file.name + " · " + (success - same) + " installed, " + same + " unchanged, " + (targets.length - success) + " failed."
-      : file.name + " installed on " + success + " of " + targets.length + ".";
+      ? file.name + " · " + (success - same) + tr(" installed, ") + same + tr(" unchanged, ") + (targets.length - success) + tr(" failed.")
+      : file.name + tr(" installed on ") + success + tr(" of ") + targets.length + ".";
     const lines = result.results.map((r) => r.target + " · " +
-      (kept(r) ? "Identical APK · unchanged" : r.ok ? "Installed" : scrubSecrets(r.error || "Install failed")));
+      (kept(r) ? tr("Identical APK · unchanged") : r.ok ? tr("Installed") : uiError(scrubSecrets(r.error || tr("Install failed")))));
     const receipt = groupBuildDigest(result[ext + "_sha256"]);
-    if (receipt) lines.push("Uploaded " + ext.toUpperCase() + " · SHA-256 " + receipt);
+    if (receipt) lines.push(tr("Uploaded ") + ext.toUpperCase() + " · SHA-256 " + receipt);
     output.textContent = [message, ...lines].join("\n");
     if (!$("matrixDialog").open) notify(message, success !== targets.length);
     else announce(message);
     if (before) await compareAfterUpload(selection, before, revision);
   } catch (error) {
-    output.textContent = scrubSecrets(error.message);
+    output.textContent = uiError(scrubSecrets(error.message));
     if (!$("matrixDialog").open) notify(output.textContent, true);
   } finally {
     groupUploading = $("matrixInputs").disabled = $("copyScenario").disabled = $("submitMatrix").disabled = false;

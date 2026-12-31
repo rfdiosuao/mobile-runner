@@ -5,7 +5,7 @@
 const matrixChoices = () => farmState.enabled ? farmChoices() :
   [...$("matrixTargets").querySelectorAll("input")].filter((i) => i.checked);
 function matrixStatus(message, failed = false) {
-  $("matrixStatus").textContent = message;
+  $("matrixStatus").textContent = failed ? uiError(message) : message;
   $("matrixStatus").classList.toggle("test-failed", failed);
 }
 const IOS_ENGINE_NAMES = { vphone: "vphone", x86Sim: "x86Sim", isim: "isim", Appium: "Appium" };
@@ -49,21 +49,21 @@ $("matrixAndroidPlat").querySelector(".plat-ico").innerHTML = ICONS.android;
 $("matrixIosPlat").querySelector(".plat-ico").innerHTML = ICONS.apple;
 function evidenceSummary() {
   const when = $("matrixEvidence").value;
-  if (when === "off") return "No screenshots or logs";
-  return (when === "always" ? "Screenshots on every run" : "Screenshots on failure") +
-    " · logs " + ($("matrixLogs").checked ? "on" : "off");
+  if (when === "off") return tr("No screenshots or logs");
+  return (when === "always" ? tr("Screenshots on every run") : tr("Screenshots on failure")) +
+    tr($("matrixLogs").checked ? " · logs on" : " · logs off");
 }
 // Counts, labels and visibility that follow the form state.
 function renderTestChrome() {
   const all = $("matrixTargets").querySelectorAll("input");
   const n = matrixChoices().length;
-  $("matrixTargetCount").textContent = farmState.enabled ? n + (n === 1 ? " job" : " jobs")
-    : all.length ? n + " of " + all.length + " selected" : "";
+  $("matrixTargetCount").textContent = farmState.enabled ? n + (n === 1 ? tr(" job") : tr(" jobs"))
+    : all.length ? tr("{n} of {total} selected", n, all.length) : "";
   $("matrixLimits").hidden = !farmState.enabled && all.length < 2;
   $("selectionCommands").hidden = farmState.enabled || all.length < 2;
   const mixed = new Set([...all].map((i) => i.dataset.engine === "Android")).size > 1;
   $("selectAndroidLive").hidden = $("selectAppleLive").hidden = !mixed;
-  $("submitMatrixLabel").textContent = n ? "Run on " + n + (n === 1 ? " device" : " devices") : "Run test";
+  $("submitMatrixLabel").textContent = n ? tr(n === 1 ? "Run on {n} device" : "Run on {n} devices", n) : tr("Run test");
   $("matrixEvidenceSummary").textContent = evidenceSummary();
   const selection = liveSelection();
   renderGroupMemory(selection);
@@ -79,14 +79,14 @@ function updateMatrixFields() {
   engines.delete("Android");
   $("matrixIos").hidden = !engines.size;
   const hints = {
-    isim: "For isim, install a local .app directory built with the isim SDK before the first launch.",
-    vphone: "vphone uses a local .ipa file.",
-    x86Sim: "For x86Sim, select a local .app or .xcarchive directory, or a .ipa, .zip, .tar, .tar.gz or .tgz file with one compatible app.",
-    Appium: "Use a build path accessible to the Appium server.",
+    isim: tr("For isim, install a local .app directory built with the isim SDK before the first launch."),
+    vphone: tr("vphone uses a local .ipa file."),
+    x86Sim: tr("For x86Sim, select a local .app or .xcarchive directory, or a .ipa, .zip, .tar, .tar.gz or .tgz file with one compatible app."),
+    Appium: tr("Use a build path accessible to the Appium server."),
   };
   const help = [...engines].map((e) => hints[e]);
   if ([...engines].some((e) => e !== "vphone")) {
-    help.push("Paste the JSON from mobile-runner build-ios into the path field to fill both fields.");
+    help.push(tr("Paste the JSON from mobile-runner build-ios into the path field to fill both fields."));
   }
   $("matrixIosHint").textContent = help.join(" ");
   $("matrixIosPath").placeholder = engines.has("vphone") ? "MyApp.ipa" : "MyApp.app";
@@ -113,7 +113,7 @@ function updateMatrixFields() {
     field.value = build.path;
     field.dataset.buildEngine = engines.get(build.engine);
     $("matrixIosId").value = build.id;
-    matrixStatus("Loaded " + build.id + " for " + field.dataset.buildEngine + ".");
+    matrixStatus(tr("Loaded ") + build.id + tr(" for ") + field.dataset.buildEngine + ".");
   };
 // keepEvidence (F4): switching for the inspector keeps the Evidence choices.
 function matrixMode(advanced, keepEvidence) {

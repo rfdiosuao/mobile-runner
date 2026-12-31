@@ -20,10 +20,10 @@ function paintFarmPhones(selected) {
     box.append(label);
   }
   $("farmPhoneHint").textContent = (phones.some((d) => Object.hasOwn(d, "state")) && !available.length
-    ? "No powered-off profiles available. " : "Choose powered-off test profiles. ") +
-    "Apps and data stay on each profile." +
-    (phones.some((d) => d.paired_boot) ? " Pairs configured to start together are excluded." : "") +
-    (phones.some((d) => d.kind === "retail") ? " Retail firmware needs more memory. Start it separately in Devices." : "");
+    ? tr("No powered-off profiles available. ") : tr("Choose powered-off test profiles. ")) +
+    tr("Apps and data stay on each profile.") +
+    (phones.some((d) => d.paired_boot) ? tr(" Pairs configured to start together are excluded.") : "") +
+    (phones.some((d) => d.kind === "retail") ? tr(" Retail firmware needs more memory. Start it separately in Devices.") : "");
 }
 
 function farmPhones() {
@@ -33,7 +33,7 @@ function farmPhones() {
 function copyChoices(profiles) {
   $("farmClone").hidden = !x86.inventory?.supports_clone || !profiles.length;
   const options = profiles.map((d) => [d.name, d.name]);
-  farmSelect("farmCloneSource", [["", "Choose a profile"], ...options], $("farmCloneSource").value);
+  farmSelect("farmCloneSource", [["", tr("Choose a profile")], ...options], $("farmCloneSource").value);
   enableProfileCopy();
 }
 
@@ -61,18 +61,18 @@ async function loadFarmProfiles(copy) {
   farmState.loading = $("farmLoadPhones").disabled = $("farmCloneBtn").disabled = true;
   $("farmCloneName").disabled = $("farmCloneSource").disabled = true;
   const status = $("farmCloneStatus");
-  status.textContent = copy ? "Copying " + source + "…" : "";
-  if (!copy) $("farmPhoneHint").textContent = "Reading x86Sim…";
+  status.textContent = copy ? tr("Copying ") + source + "…" : "";
+  if (!copy) $("farmPhoneHint").textContent = tr("Reading x86Sim…");
   let created;
   try {
     if (copy) {
       x86.stale = true;
       created = JSON.parse(await call("clone_x86sim", { source, name }));
-      if (created?.name !== name || !created.id) throw new Error("Could not verify the new profile.");
+      if (created?.name !== name || !created.id) throw new Error(tr("Could not verify the new profile."));
       $("farmCloneName").value = "";
     }
     const inventory = JSON.parse(await call("list_x86sim", { live: true }));
-    if (!Array.isArray(inventory.phones)) throw new Error("Missing x86Sim inventory.");
+    if (!Array.isArray(inventory.phones)) throw new Error(tr("Missing x86Sim inventory."));
     xInventory(inventory);
     if (farmState.enabled && !matrixBusy && !farmState.launching) {
       // Preserve the user's explicit selection. A copy is never a new target by default.
@@ -81,14 +81,14 @@ async function loadFarmProfiles(copy) {
     }
     if (copy) {
       const present = inventory.phones.some((d) => d.id === created.id && d.name === name);
-      status.textContent = present ? "Created " + name + ". Select it above to use it." :
-        "Created " + name + ". List devices again to see it.";
+      status.textContent = present ? tr("Created ") + name + tr(". Select it above to use it.") :
+        tr("Created ") + name + tr(". List devices again to see it.");
     }
   } catch (e) {
     const error = scrubSecrets(e.message);
     if (copy) {
-      status.textContent = (created?.name === name ? "Created " + name + ". " : "") +
-        error + " Check the device list before retrying.";
+      status.textContent = (created?.name === name ? tr("Created ") + name + ". " : "") +
+        error + tr(" Check the device list before retrying.");
     } else $("farmPhoneHint").textContent = error;
   } finally {
     farmState.loading = $("farmLoadPhones").disabled = false;
@@ -107,23 +107,23 @@ $("farmCheckCode").onclick = async () => {
   const report = $("farmCodeReport");
   const revision = farmState.revision;
   button.disabled = true;
-  report.textContent = "Checking prepared code…";
+  report.textContent = tr("Checking prepared code…");
   try {
     const { code_groups: groups } = JSON.parse(await call("list_x86sim", { cache_for: names }));
     if (!farmState.enabled || farmState.revision !== revision) return;
-    if (!Array.isArray(groups) || !groups.length) throw new Error("The launcher did not report prepared code.");
+    if (!Array.isArray(groups) || !groups.length) throw new Error(tr("The launcher did not report prepared code."));
     const lines = groups.map((group) => {
       const profiles = group.profiles.join(", ");
-      if (!group.code_mib) return profiles + " · No prepared code reported.";
-      return profiles + " · " + group.code_mib + " MiB of " +
-        (group.profiles.length > 1 ? "matching code" : "prepared code") +
-        " · " + group.current_profiles + " of " + group.profiles.length + " current." +
-        (group.room_low ? " Little room left for app code." : "");
+      if (!group.code_mib) return profiles + tr(" · No prepared code reported.");
+      return profiles + " · " + group.code_mib + tr(" MiB of ") +
+        (group.profiles.length > 1 ? tr("matching code") : tr("prepared code")) +
+        " · " + group.current_profiles + tr(" of ") + group.profiles.length + tr(" current.") +
+        (group.room_low ? tr(" Little room left for app code.") : "");
     });
-    lines.push("Matching code can be reused. Measure live sessions to check actual RAM usage.");
+    lines.push(tr("Matching code can be reused. Measure live sessions to check actual RAM usage."));
     report.textContent = lines.join("\n");
   } catch (error) {
-    if (farmState.enabled && farmState.revision === revision) report.textContent = scrubSecrets(error.message);
+    if (farmState.enabled && farmState.revision === revision) report.textContent = uiError(scrubSecrets(error.message));
   } finally {
     button.disabled = false;
   }

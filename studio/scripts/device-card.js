@@ -33,13 +33,14 @@ function createCard({ target, engine, detail, serial, profile, paused, screen_re
     <div class="test-wait" aria-hidden="true"><span>Waiting for test…</span></div>
     <div class="card-note" role="status"></div>
     <pre class="card-drawer" hidden></pre>`;
+  const translateCard = bindMarkup(el.querySelectorAll("*"));
   const img = el.querySelector("img"),
     viewport = el.querySelector(".viewport"),
     bezel = el.querySelector(".bezel"),
     screenWrap = el.querySelector(".screen-wrap");
   bezel.classList.add("framed");
   bezel.classList.toggle("android", isAndroid);
-  img.alt = target + " screen";
+  img.alt = target + tr(" screen");
   const menu = el.querySelector(".action-list");
   // Menu groups are separated by a rule on their first item (.sep);
   // the list itself only ever contains buttons.
@@ -57,14 +58,15 @@ function createCard({ target, engine, detail, serial, profile, paused, screen_re
     const named = !paletteOnly && newGroup && groupName ? "grp" : "";
     if (!paletteOnly) newGroup = false;
     const button = iconBtn(icon, label, handler, [extraClass, sep, named].filter(Boolean).join(" "));
-    if (named) button.dataset.group = groupName;
-    button.append(document.createTextNode(label));
+    if (named) button.dataset.group = tr(groupName);
+    const caption = document.createTextNode(tr(label));
+    button.append(caption);
     button.setAttribute("role", "menuitem");
     button.tabIndex = -1;
     if (!paletteOnly) menu.append(button);
     const danger = extraClass === "danger";
     c.actions.push({
-      id: icon + ":" + label, icon, button, danger, keys: ACTION_KEYS[label] || [],
+      id: icon + ":" + label, icon, button, danger, label, caption, group: named ? groupName : "", keys: ACTION_KEYS[label] || [],
       rank: danger ? 99 : ACTION_RANK[label] ?? 30 + c.actions.length,
     });
     return button;
@@ -99,7 +101,7 @@ function createCard({ target, engine, detail, serial, profile, paused, screen_re
   // A toolbar button; the palette lists it after the menu actions.
   const tool = (icon, title, handler, rank) => {
     const button = iconBtn(icon, title, handler);
-    c.actions.push({ id: icon, icon, button, rank: rank ?? ACTION_RANK[title] ?? 70 });
+    c.actions.push({ id: icon, icon, button, label: title, rank: rank ?? ACTION_RANK[title] ?? 70 });
     return button;
   };
   // C20: buttons that change the device are disabled while a test runs
@@ -143,12 +145,12 @@ function createCard({ target, engine, detail, serial, profile, paused, screen_re
   c.version =
     isAndroid || engine === "vphone" || /\d/.test(os)
       ? os
-      : isX86sim ? "Simulator" : isIsim ? "Compatibility" : engine === "Appium" ? "Appium" : os;
+      : isX86sim ? tr("Simulator") : isIsim ? tr("Compatibility") : engine === "Appium" ? "Appium" : os;
   c.platform = isIsim
-    ? "isim · source compatibility"
+    ? tr("isim · source compatibility")
     : isX86sim ? os + " · x86Sim" : engine === "Appium" ? os + " · Appium" : os;
   if (automated) c.platform += " · ATD";
-  if (c.disposable) c.platform += " · Temporary";
+  if (c.disposable) c.platform += tr(" · Temporary");
   c.label = c.platform;
   c.defaultName = () =>
     isAndroid
@@ -190,12 +192,12 @@ function createCard({ target, engine, detail, serial, profile, paused, screen_re
   function updateHeading() {
     el.classList.toggle("paused", c.paused);
     el.querySelector(".model").textContent = c.platform;
-    el.querySelector(".model").title = automated ? c.platform + " · " + ATD_PREVIEW_NOTE : c.platform;
+    el.querySelector(".model").title = automated ? c.platform + " · " + tr(ATD_PREVIEW_NOTE) : c.platform;
     const resolution = view.width
       ? view.width + "×" + view.height
       : resolutionSpec;
     el.querySelector(".spec-tag").textContent = resolution || "";
-    el.querySelector(".card-head").title = [target, c.detail, serial, c.disposable ? "Temporary copy" : ""]
+    el.querySelector(".card-head").title = [target, c.detail, serial, c.disposable ? tr("Temporary copy") : ""]
       .filter(Boolean)
       .join(" · ");
   }
@@ -208,10 +210,10 @@ function createCard({ target, engine, detail, serial, profile, paused, screen_re
     const title = el.querySelector(".card-name");
     title.textContent = name;
     title.setAttribute("dir", "auto");
-    title.title = name + " · double-click to rename";
-    el.setAttribute("aria-label", name + " · agent ID " + target + (c.disposable ? " · temporary copy" : ""));
+    title.title = name + tr(" · double-click to rename");
+    el.setAttribute("aria-label", name + tr(" · agent ID ") + target + (c.disposable ? tr(" · temporary copy") : ""));
     el.querySelector(".type-hint span").textContent =
-      "Typing into " + name + " · Esc to stop";
+      tr("Typing into ") + name + tr(" · Esc to stop");
   };
   el.querySelector(".card-name").ondblclick = () => startRename(target, "card");
   // Test badge: Testing, Passed or Failed · step N. It opens the run's result.
@@ -222,15 +224,15 @@ function createCard({ target, engine, detail, serial, profile, paused, screen_re
     result.hidden = !state;
     result.className = "card-result" + (state ? " " + state : "");
     result.textContent = state ? text : "";
-    result.title = state === "running" ? (detail ? detail + ". " : "") + "A test is running on this device." : state ? "Show the test result" : "";
+    result.title = state === "running" ? (detail ? detail + ". " : "") + tr("A test is running on this device.") : state ? tr("Show the test result") : "";
     const was = c.testing;
     c.testing = state === "running";
     el.classList.toggle("testing", c.testing);
     for (const a of testLocked) {
       a.button.disabled = c.testing;
-      a.why = c.testing ? "A test is running on this device" : undefined;
+      a.why = c.testing ? tr("A test is running on this device") : undefined;
     }
-    testWait.textContent = c.testing && detail ? detail : "Waiting for test…";
+    testWait.textContent = c.testing && detail ? detail : tr("Waiting for test…");
     if (c.testing && !was) c.stopInspect?.();
     // The sidebar row's Stop follows (catalogRow).
     if (c.testing !== was && cards.get(target) === c) renderCatalog();
@@ -241,8 +243,8 @@ function createCard({ target, engine, detail, serial, profile, paused, screen_re
   };
   const chip = el.querySelector(".id-chip");
   el.querySelector(".id-text").textContent = target;
-  chip.setAttribute("aria-label", "Copy agent ID " + target);
-  chip.title = "Copy agent ID " + target;
+  chip.setAttribute("aria-label", tr("Copy agent ID ") + target);
+  chip.title = tr("Copy agent ID ") + target;
   c.copyId = () => chip.onclick();
   chip.onclick = async (e) => {
     e?.stopPropagation();
@@ -251,15 +253,15 @@ function createCard({ target, engine, detail, serial, profile, paused, screen_re
       chip.classList.add("copied");
       clearTimeout(chip.copiedTimer);
       chip.copiedTimer = setTimeout(() => chip.classList.remove("copied"), 1500);
-      announce("Agent ID " + target + " copied.");
+      announce(tr("Agent ID ") + target + tr(" copied."));
     } catch {
-      setNote("Couldn't copy. The agent ID is " + target + ".", true);
+      setNote(tr("Couldn't copy. The agent ID is ") + target + ".", true);
     }
   };
   el.onfocus = () => {
     if (selectedTarget !== target) markSelected(target);
     if (isAndroid || isX86sim)
-      announce("Keys now go to " + displayName(c) + ". Press Escape to stop.");
+      announce(tr("Keys now go to ") + displayName(c) + tr(". Press Escape to stop."));
   };
   // F2: on a device that types every key, a click outside its screen (the
   // header, the frame's margin) selects it without typing into it: focus
@@ -286,7 +288,7 @@ function createCard({ target, engine, detail, serial, profile, paused, screen_re
     delete note.dataset.failedShot;
     if (msg && !quiet && (!isErr || c.url))
       c.noteTimer = setTimeout(() => setNote(""), 6000);
-    note.textContent = msg || "";
+    note.textContent = isErr ? uiError(msg) : msg || "";
     note.title = (quiet && detail) || "";
     note.className =
       "card-note" + (msg ? " show" : "") + (isErr ? " err" : "") + (quiet ? " quiet" : "");
@@ -308,8 +310,8 @@ function createCard({ target, engine, detail, serial, profile, paused, screen_re
   // screen or the element tree is fine.
   const testBlocked = () => {
     if (!c.testing) return false;
-    setNote("A test is running on this device.", true);
-    announce("A test is running on " + displayName(c) + ".");
+    setNote(tr("A test is running on this device."), true);
+    announce(tr("A test is running on ") + displayName(c) + ".");
     return true;
   };
   const cmd = (name, args) => {
@@ -385,13 +387,13 @@ function createCard({ target, engine, detail, serial, profile, paused, screen_re
       const sleeping = c.paused && c.sleeping;
       screenState.hidden = !c.paused;
       screenState.classList.toggle("sleeping", sleeping);
-      screenState.querySelector(".screen-state-text").textContent = sleeping ? "Sleeping" : "Paused";
+      screenState.querySelector(".screen-state-text").textContent = sleeping ? tr("Sleeping") : tr("Paused");
       // R2-11: a sleeper with no frame yet says how it wakes, as real text under the pill.
       screenState.querySelector(".screen-state-note").hidden = !sleeping;
       el.classList.toggle("sleeping", sleeping);
       if (sleeping) el.dataset.sleeping = "true";
       else delete el.dataset.sleeping;
-      pauseBtn.title = !c.paused ? "Pause" : sleeping ? "Wake" : "Resume";
+      pauseBtn.title = !c.paused ? tr("Pause") : sleeping ? tr("Wake") : tr("Resume");
       pauseBtn.setAttribute("aria-label", pauseBtn.title);
       pauseBtn.innerHTML = c.paused ? ICONS.play : ICONS.pause;
       pauseBtn.classList.toggle("on", c.paused);
@@ -436,7 +438,7 @@ function createCard({ target, engine, detail, serial, profile, paused, screen_re
         }
         const data = await cmd(name);
         if (!data || view.disposed) return;
-        const invalid = "The runner returned invalid JSON for " + label + ".";
+        const invalid = tr("The runner returned invalid JSON for ") + label + ".";
         try {
           drawer.textContent = name === "source" ? data : JSON.stringify(JSON.parse(data), null, 2);
         } catch {
@@ -461,7 +463,7 @@ function createCard({ target, engine, detail, serial, profile, paused, screen_re
       const guide = document.createElement("div");
       guide.className = "isim-start";
       const help = document.createElement("p");
-      help.textContent = "Install a local .app built with isim, then launch it by bundle ID to see the screen.";
+      help.textContent = tr("Install a local .app built with isim, then launch it by bundle ID to see the screen.");
       guide.append(help);
       for (const action of [apps.install, apps.launch]) {
         const button = document.createElement("button");
@@ -482,8 +484,8 @@ function createCard({ target, engine, detail, serial, profile, paused, screen_re
         c.requestPreview();
       };
       c.setScreenReady(c.screenReady);
-      c.actions.find((a) => a.button === inspect).why = "Install and launch an app first";
-      c.actions.find((a) => a.button === hudAction).why = "Install and launch an app first";
+      c.actions.find((a) => a.button === inspect).why = tr("Install and launch an app first");
+      c.actions.find((a) => a.button === hudAction).why = tr("Install and launch an app first");
     }
     if (isAndroid || engine === "Appium") drawerAction("tree", "UI tree", "source");
     addAction("logs", "Device logs", () => openLogs(target));
@@ -498,7 +500,7 @@ function createCard({ target, engine, detail, serial, profile, paused, screen_re
     // C03: a run on an earlier device with this name is not this device's.
     const run = runs.find((r) => r.names.has(target) && sameDevice(r, target));
     if (await copyText(agentBrief(target, failureFor(target, run))))
-      setNote("Agent prompt copied. Paste it into your AI agent.");
+      setNote(tr("Agent prompt copied. Paste it into your AI agent."));
   });
   // I2-2: manual control. Shown once the runner has /control.
   const takeAction = addAction("hand", "Take over", () => setOwner(target, "human"));
@@ -511,7 +513,7 @@ function createCard({ target, engine, detail, serial, profile, paused, screen_re
   c.syncOthers = () => {
     othersAction.disabled = !othersToPause(target).length;
   };
-  c.actions.at(-1).why = "No other running device to pause";
+  c.actions.at(-1).why = tr("No other running device to pause");
   // I2-3: Keep awake (the runner's idle monitor leaves it running), shown
   // once the runner reports keep_awake; its state comes from sessions.
   c.keepAwake = false;
@@ -538,15 +540,15 @@ function createCard({ target, engine, detail, serial, profile, paused, screen_re
     if (!c.disposable)
       lockDuringTest(addAction("trim", "Trim background services…", () =>
         confirmSheet({
-          title: "Trim background services?",
+          title: tr("Trim background services?"),
           context: displayName(c) + " · " + target,
           lines: [
-            "Turns off about 137 iOS background services this VM does not need, such as Siri, Find My, telemetry and ads. The VM then uses less memory and CPU.",
-            "The change takes effect the next time this VM starts. Studio cannot turn the services back on.",
+            tr("Turns off about 137 iOS background services this VM does not need, such as Siri, Find My, telemetry and ads. The VM then uses less memory and CPU."),
+            tr("The change takes effect the next time this VM starts. Studio cannot turn the services back on."),
           ],
-          action: "Trim services",
+          action: tr("Trim services"),
           run: async () => {
-            setNote("Trimming background services…");
+            setNote(tr("Trimming background services…"));
             const reply = await cmd("vphone_trim_services");
             if (!reply) return;
             let data = null;
@@ -554,8 +556,8 @@ function createCard({ target, engine, detail, serial, profile, paused, screen_re
               data = JSON.parse(reply);
             } catch {}
             const n = Number(data?.disabled);
-            setNote((Number.isInteger(n) && n >= 0 ? (n === 1 ? "1 service" : n + " services") + " turned off." : "Services trimmed.") +
-              " Restart the VM to apply.");
+            setNote((Number.isInteger(n) && n >= 0 ? (n === 1 ? tr("1 service") : n + tr(" services")) + tr(" turned off.") : tr("Services trimmed.")) +
+              tr(" Restart the VM to apply."));
           },
         }),
       ));
@@ -603,7 +605,7 @@ function createCard({ target, engine, detail, serial, profile, paused, screen_re
   menuGroup();
   c.stop = async () => {
     if (testBlocked()) return;
-    if (c.disposable && !confirm("Stop " + target + " and discard its changes? The original VM will stay unchanged.")) return;
+    if (c.disposable && !confirm(tr("Stop ") + target + tr(" and discard its changes? The original VM will stay unchanged."))) return;
     await cmd("stop");
     await refresh(false);
     await scanDevices();
@@ -642,7 +644,7 @@ function createCard({ target, engine, detail, serial, profile, paused, screen_re
   more.setAttribute("aria-expanded", "false");
   more.setAttribute("aria-haspopup", "menu");
   menu.setAttribute("role", "menu");
-  menu.setAttribute("aria-label", "More actions");
+  menu.setAttribute("aria-label", tr("More actions"));
   // Keyboard: arrows, Home and End move, Escape goes back to the button
   // that opened the menu, Tab moves on and closes it. User events only.
   const menuItems = () => [...menu.querySelectorAll("button")].filter((b) => !b.hidden && !b.disabled);
@@ -690,5 +692,26 @@ function createCard({ target, engine, detail, serial, profile, paused, screen_re
   const badge = testBadges.get(target);
   if (badge) c.setResult(...badge);
   attachCardPresence(c, { view, takeAction, backAction });
+  c.translate = () => {
+    translateCard();
+    img.alt = target + tr(" screen");
+    more.title = tr("More actions");
+    more.setAttribute("aria-label", more.title);
+    menu.setAttribute("aria-label", more.title);
+    chip.title = tr("Copy agent ID ") + target;
+    chip.setAttribute("aria-label", chip.title);
+    for (const action of c.actions) {
+      const { button, label, caption, group } = action;
+      if (!label) continue;
+      button.title = tr(label);
+      button.setAttribute("aria-label", button.title);
+      if (caption && typeof caption === "object") caption.data = button.title;
+      if (group) button.dataset.group = tr(group);
+    }
+    c.paintPause?.();
+    c.updateName();
+    updateHeading();
+  };
+  c.translate();
   return c;
 }

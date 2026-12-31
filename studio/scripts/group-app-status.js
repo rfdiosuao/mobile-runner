@@ -9,8 +9,8 @@ function rememberGroupApk(file, digest) {
   lastGroupApk = groupBuildDigest(digest);
   $("groupVerifyApk").checked = false;
   $("groupVerifyLabel").textContent = lastGroupApk
-    ? "Compare with " + file.name + " · SHA-256 " + digest.slice(0, 12) + "…"
-    : "Compare with the last uploaded APK";
+    ? tr("Compare with ") + file.name + " · SHA-256 " + digest.slice(0, 12) + "…"
+    : tr("Compare with the last uploaded APK");
   resetAppCheck();
 }
 $("groupVerifyApk").onchange = () => {
@@ -32,32 +32,32 @@ function renderAppCheck({ ready, targets }) {
   if (!canVerify) $("groupVerifyApk").checked = false;
   let reason = "";
   if (!ready || engines.some((e) => !["Android", "x86Sim"].includes(e)))
-    reason = "Select available Android or x86Sim devices.";
+    reason = tr("Select available Android or x86Sim devices.");
   else if (id.length > 255 || !id.split(".").every((s) => /^[A-Za-z0-9_-]+$/.test(s)))
-    reason = "Enter the exact package or bundle ID.";
+    reason = tr("Enter the exact package or bundle ID.");
   else if (engines.includes("Android") && !id.split(".").every((s) => /^[A-Za-z][A-Za-z0-9_]*$/.test(s)))
-    reason = "Enter a valid Android package name.";
+    reason = tr("Enter a valid Android package name.");
   $("groupAppHint").textContent = reason || ($("groupVerifyApk").checked
-    ? "Reads one installed APK per device without opening the app. Split APKs cannot be compared."
-    : "Checks installation and memory without opening the app. App memory is already part of device usage.");
+    ? tr("Reads one installed APK per device without opening the app. Split APKs cannot be compared.")
+    : tr("Checks installation and memory without opening the app. App memory is already part of device usage."));
   $("groupCheckApp").disabled = !!reason || panel.hidden || groupMeter.busy;
 }
 
 function appCheckText(reply, id, verify) {
-  if (reply?.id !== id) return "Status unavailable";
-  if (reply.paused === true) return "Paused · skipped";
-  if (reply.paused !== false || typeof reply.installed !== "boolean") return "Status unavailable";
-  const parts = [reply.installed ? "Installed" : "Not installed"];
+  if (reply?.id !== id) return tr("Status unavailable");
+  if (reply.paused === true) return tr("Paused · skipped");
+  if (reply.paused !== false || typeof reply.installed !== "boolean") return tr("Status unavailable");
+  const parts = [reply.installed ? tr("Installed") : tr("Not installed")];
   if (reply.running === true) {
-    parts.push("Running");
-    const kind = { guest_pss: "Android main process PSS", process_rss: "x86Sim process RSS" }[reply.memory_kind];
+    parts.push(tr("Running"));
+    const kind = { guest_pss: tr("Android main process PSS"), process_rss: tr("x86Sim process RSS") }[reply.memory_kind];
     if (typeof kind === "string" && Number.isFinite(reply.memory_mib) && reply.memory_mib >= 0)
       parts.push(reply.memory_mib.toFixed(1) + " MiB " + kind);
     if (Number.isFinite(reply.swap_pss_mib) && reply.swap_pss_mib >= 0)
-      parts.push(reply.swap_pss_mib.toFixed(1) + " MiB swap PSS");
-  } else if (reply.installed) parts.push(reply.running === false ? "Not running" : "Process state unknown");
-  if (verify && reply.installed) parts.push(reply.apk_matches === true ? "APK matches"
-    : reply.apk_matches === false ? "Different APK" : "APK comparison unavailable");
+      parts.push(reply.swap_pss_mib.toFixed(1) + tr(" MiB swap PSS"));
+  } else if (reply.installed) parts.push(reply.running === false ? tr("Not running") : tr("Process state unknown"));
+  if (verify && reply.installed) parts.push(reply.apk_matches === true ? tr("APK matches")
+    : reply.apk_matches === false ? tr("Different APK") : tr("APK comparison unavailable"));
   return parts.join(" · ");
 }
 
@@ -89,11 +89,11 @@ $("groupCheckApp").onclick = async () => {
         const data = await call("app_status", args);
         rows[i] = appCheckText(JSON.parse(data), id, verify);
       } catch {
-        rows[i] = "Status unavailable";
+        rows[i] = tr("Status unavailable");
       }
     }
   }
-  output.textContent = "Checking " + devicesText(targets.length) + "…";
+  output.textContent = tr("Checking ") + devicesText(targets.length) + "…";
   try {
     groupMeter.busy = true;
     renderGroupMemory(selection);

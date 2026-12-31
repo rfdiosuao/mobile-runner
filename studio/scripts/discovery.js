@@ -55,15 +55,15 @@ async function scanDevices() {
       androidReady: !!(d.avds && d.avds.ok),
       os: d.host?.os || "",
       // A failed probe means the tool is missing (shown in Setup), not an empty list.
-      avdError: d.avds && d.avds.ok === false ? String(d.avds.error || "Android SDK not found") : null,
-      adbError: d.adb && d.adb.ok === false ? String(d.adb.error || "ADB not found") : null,
+      avdError: d.avds && d.avds.ok === false ? String(d.avds.error || tr("Android SDK not found")) : null,
+      adbError: d.adb && d.adb.ok === false ? String(d.adb.error || tr("ADB not found")) : null,
     };
     scanned = true;
     if (scanFailed) {
       scanFailed = false;
       renderCount();
     }
-    $("fDisposableHint").textContent = discovered.linux ? disposableHint + " " + linuxVphoneHint : disposableHint;
+    $("fDisposableHint").textContent = discovered.linux ? tr(disposableHint) + " " + tr(linuxVphoneHint) : tr(disposableHint);
     showDisposable("f", $("fBackend").value === "boot_vphone");
     for (const card of cards.values()) {
       if (card.copyButton) card.copyButton.hidden = !discovered.disposableVphone;
@@ -71,11 +71,9 @@ async function scanDevices() {
     $("setupX86sim").hidden = $("setupIsim").hidden = !linuxOrWindows;
     $("x86Library").hidden = $("manageX86").hidden = $("inspectBuildBtn").hidden = !discovered.x86sim;
     $("isimBackend").hidden = $("isimBackend").disabled = !discovered.isim;
-    $("isimBackend").textContent = d.host?.os === "windows"
-      ? "iOS compatibility · isim (WSL 2)" : "iOS compatibility · isim";
+    renderBackendNames();
     $("x86simBackend").hidden = $("x86simBackend").disabled = !discovered.x86sim;
-    $("x86simBackend").textContent = d.host?.os === "windows"
-      ? "Apple simulator · x86Sim (WSL 2)" : "Apple simulator · x86Sim";
+
     // VM names can change the default name of running iPhones.
     refreshNames();
   } catch (err) {

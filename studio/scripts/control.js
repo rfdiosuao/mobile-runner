@@ -85,7 +85,7 @@ async function sendOwner(target, owner, quiet) {
       if (res.status === 404) {
         activity.control = false;
         renderPresence();
-        throw new Error("This runner can't pause agents on a device. Update mobile-runner to use Take over.");
+        throw new Error(tr("This runner can't pause agents on a device. Update mobile-runner to use Take over."));
       }
       if (!res.ok) throw new Error(await res.text());
       return res.json();
@@ -99,8 +99,8 @@ async function sendOwner(target, owner, quiet) {
       const c = cards.get(target);
       const name = c ? displayName(c) : target;
       announce(owner === "human"
-        ? "You are in control of " + name + ". Agents are paused on it."
-        : "Handed " + name + " back. Agents can use it again.");
+        ? tr("You are in control of ") + name + tr(". Agents are paused on it.")
+        : tr("Handed ") + name + tr(" back. Agents can use it again."));
     }
     return true;
   } catch (err) {
@@ -138,5 +138,5 @@ function noteHumanInput(target) {
 function holdLeft(hold) {
   if (!hold?.expires) return "";
   const min = Math.max(1, Math.round((hold.expires - serverNow()) / 60000));
-  return "Agents can use it again in " + (min === 1 ? "1 minute" : min + " minutes") + ", or when you hand it back.";
+  return tr("Agents can use it again in ") + (min === 1 ? tr("1 minute") : min + tr(" minutes")) + tr(", or when you hand it back.");
 }

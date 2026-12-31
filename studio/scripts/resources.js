@@ -37,7 +37,7 @@ function hostHeadroom(data) {
     starting,
     limit,
     queueText: starting || queued.length
-      ? [starting ? starting + " starting" : "", queued.length ? queued.length + " waiting" : ""].filter(Boolean).join(" · ")
+      ? [starting ? starting + tr(" starting") : "", queued.length ? queued.length + tr(" waiting") : ""].filter(Boolean).join(" · ")
       : "",
     idlePauseSecs: mib(data.idle_pause_secs),
   };
@@ -100,7 +100,7 @@ function captureNote(message, fails) {
   const text = String(message ?? "");
   const transient = /timed out|timeout|may still be starting|not ready/i.test(text);
   return transient && fails < SHOT_ALARM_AFTER
-    ? { text: "Screen not ready yet · retrying", quiet: true }
+    ? { text: tr("Screen not ready yet · retrying"), quiet: true }
     : { text, quiet: false };
 }
 function paintHost() {
@@ -118,17 +118,17 @@ function paintHost() {
     meter.style.setProperty("--free", (h.freeShare * 100).toFixed(1) + "%");
     $("hostFree").textContent = h.text;
     $("hostMemory").title = h.commitLimited
-      ? "Free memory, limited by what Windows can still commit (RAM plus page file)."
-      : "Memory free for new devices.";
+      ? tr("Free memory, limited by what Windows can still commit (RAM plus page file).")
+      : tr("Memory free for new devices.");
     // R2-08: the queue line only appears when something starts or waits.
     $("hostQueue").textContent = h.queueText;
     $("hostQueue").hidden = !h.queueText;
     // Nothing to show (no memory reading, nothing starting): no empty band.
     bar.hidden = !h.memory && !h.queueText;
     $("hostQueue").title = [
-      h.limit ? "Studio starts up to " + h.limit + (h.limit === 1 ? " Android emulator" : " Android emulators") + " at a time; the others wait." : "",
-      h.running.length ? "Starting: " + h.running.join(", ") + "." : "",
-      h.queued.length ? "Waiting: " + h.queued.join(", ") + "." : "",
+      h.limit ? tr("Studio starts up to ") + h.limit + (h.limit === 1 ? tr(" Android emulator") : tr(" Android emulators")) + tr(" at a time; the others wait.") : "",
+      h.running.length ? tr("Starting: ") + h.running.join(", ") + "." : "",
+      h.queued.length ? tr("Waiting: ") + h.queued.join(", ") + "." : "",
     ].filter(Boolean).join(" ");
     $("hostLow").hidden = !h.low;
     $("hostPause").disabled = !othersToPause(null).length;
@@ -200,8 +200,8 @@ function keepAwakeShown() {
 }
 function sleepTip() {
   const idle = hostInfo.supported ? hostHeadroom(hostInfo.data)?.idlePauseSecs : null;
-  return "Sleeping · Studio paused it" + (idle > 0 ? " after " + idle + " s without activity" : " while it was idle") +
-    " to save CPU. It wakes on your next action.";
+  return tr("Sleeping · Studio paused it") + (idle > 0 ? tr(" after ") + idle + tr(" s without activity") : tr(" while it was idle")) +
+    tr(" to save CPU. It wakes on your next action.");
 }
 // Kept-awake targets from a sessions reply. seq: keepAwake.seq when that
 // read started; a toggle since then wins over it. Returns true on a change.
@@ -260,9 +260,9 @@ async function sendKeepAwake(target, on) {
         keepAwake.supported = false;
         keepAwake.missing = true;
         paintKeepAwake();
-        throw new Error("This runner can't keep devices awake. Update mobile-runner to use Keep awake.");
+        throw new Error(tr("This runner can't keep devices awake. Update mobile-runner to use Keep awake."));
       }
-      if (!res.ok) throw new Error((await res.text()) || "Keep awake failed.");
+      if (!res.ok) throw new Error((await res.text()) || tr("Keep awake failed."));
       return res.json();
     });
     if (seq === keepAwake.seq) {
@@ -273,7 +273,7 @@ async function sendKeepAwake(target, on) {
         paintKeepAwake();
       }
     }
-    announce(on ? name + " stays awake. Studio won't pause it when idle." : name + " can sleep again when idle.");
+    announce(on ? name + tr(" stays awake. Studio won't pause it when idle.") : name + tr(" can sleep again when idle."));
     // Keep awake does not wake a sleeping device by itself.
     // Re-review F18: the wake (resume_device) runs on its own, so a
     // slow resume never holds the next Keep awake change back.
@@ -293,16 +293,16 @@ function othersToPause(keep) {
 async function pauseOthers(keep) {
   const list = othersToPause(keep);
   const awake = [...cards.values()].filter((c) => c.target !== keep && c.setPaused && !c.paused && keepAwake.targets.has(c.target));
-  const kept = awake.length ? " " + (awake.length === 1 ? displayName(awake[0]) + " is" : awake.length + " devices are") + " kept awake." : "";
+  const kept = awake.length ? " " + (awake.length === 1 ? displayName(awake[0]) + tr(" is") : awake.length + tr(" devices are")) + tr(" kept awake.") : "";
   if (!list.length) {
-    notify((keep ? "No other device to pause." : "No device to pause.") + kept);
+    notify((keep ? tr("No other device to pause.") : tr("No device to pause.")) + kept);
     return 0;
   }
   const done = await Promise.all(list.map((c) => c.pauseNow()));
   const paused = list.filter((c, i) => done[i]);
   renderCatalog();
-  if (!paused.length) notify("Couldn't pause " + (list.length === 1 ? displayName(list[0]) : "the other devices") + ".", true);
-  else notify("Paused " + (paused.length === 1 ? displayName(paused[0]) : paused.length + " devices") + "." + kept);
+  if (!paused.length) notify(tr("Couldn't pause ") + (list.length === 1 ? displayName(list[0]) : tr("the other devices")) + ".", true);
+  else notify(tr("Paused ") + (paused.length === 1 ? displayName(paused[0]) : paused.length + tr(" devices")) + "." + kept);
   // Paused devices give memory back over a few seconds.
   if ($("newDialog").open) scheduleHost(2000);
   return paused.length;

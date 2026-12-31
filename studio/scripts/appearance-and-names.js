@@ -134,7 +134,7 @@ function setDisplayName(key, value, fallback) {
   // Re-review F03: a pasted Studio link (even cut to the name's length)
   // is never shown as a name or saved; the name stays as it was.
   if (holdsToken(value) || holdsToken(name)) {
-    notify("A device name can't contain the Studio link.", true);
+    notify(tr("A device name can't contain the Studio link."), true);
     return names[key] || fallback;
   }
   // C25: the VM's old folder-name entry gives way to its full-path key.
@@ -181,7 +181,7 @@ function renameEditor(value, label, code) {
   input.value = value;
   input.spellcheck = false;
   input.autocomplete = "off";
-  input.setAttribute("aria-label", "Device name");
+  input.setAttribute("aria-label", tr("Device name"));
   input.setAttribute("dir", "auto");
   const hint = document.createElement("span");
   hint.className = "rename-hint";
@@ -226,7 +226,7 @@ function startRename(target, where = "card") {
   const back = document.activeElement;
   const row = where === "row" ? catalogRows.get(target) : null;
   if (!row) where = "card";
-  const { input, hint } = renameEditor(displayName(c), "Agent ID: ", target);
+  const { input, hint } = renameEditor(displayName(c), tr("Agent ID: "), target);
   let restore;
   if (row) {
     // In the drawer, the first click of a double-click selects the device
@@ -257,7 +257,7 @@ function startRename(target, where = "card") {
     restore();
     if (save) {
       const name = setDisplayName(c.nameKey, input.value, c.defaultName());
-      announce("Renamed to " + name + ". Agent ID stays " + target + ".");
+      announce(tr("Renamed to ") + name + tr(". Agent ID stays ") + target + ".");
     }
     refreshNames();
     if (moving) return;
@@ -276,7 +276,7 @@ function startSavedRename(item) {
   if (renaming) renaming.finish(true);
   const row = savedRows.get(item.nameKey);
   if (!row) return;
-  const { input, hint } = renameEditor(item.name, "Saved as ", item.tag || item.startKey);
+  const { input, hint } = renameEditor(item.name, tr("Saved as "), item.tag || item.startKey);
   row.classList.add("editing");
   row.querySelector(".dev-meta").replaceChildren(input, hint);
   let done = false;
@@ -286,7 +286,7 @@ function startSavedRename(item) {
     renaming = null;
     if (save) {
       const name = setDisplayName(item.nameKey, input.value, item.defaultName);
-      announce("Renamed to " + name + ".");
+      announce(tr("Renamed to ") + name + ".");
     }
     renderCatalog();
     if (!moving) savedRows.get(item.nameKey)?.querySelector(".dev-main")?.focus();

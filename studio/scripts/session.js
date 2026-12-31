@@ -6,7 +6,7 @@
 const LINK_EXPIRED = "This Studio link has expired. Reopen Studio from the terminal.";
 const authAbort = typeof AbortController === "function" ? new AbortController() : null;
 function expiredError() {
-  const err = new Error(LINK_EXPIRED);
+  const err = new Error(tr(LINK_EXPIRED));
   err.expired = true;
   return err;
 }
@@ -45,7 +45,7 @@ function withDeadline(ms, request) {
   let timer = null;
   const deadline = new Promise((_, reject) => {
     timer = setTimeout(() => {
-      const err = new Error(TIMED_OUT);
+      const err = new Error(tr(TIMED_OUT));
       err.timeout = true;
       reject(err);
       stop();
@@ -82,16 +82,16 @@ function expireLink() {
   nextPump = Infinity;
   for (const d of document.querySelectorAll("dialog[open]")) if (d.id !== "expiredDialog") d.close();
   const d = $("expiredDialog");
-  $("expiredTitle").textContent = "Link expired";
-  $("expiredText").textContent = LINK_EXPIRED;
+  $("expiredTitle").textContent = tr("Link expired");
+  $("expiredText").textContent = tr(LINK_EXPIRED);
   // Esc does not leave it: there is nothing to go back to.
   d.oncancel = (e) => e?.preventDefault?.();
   d.onclose = () => {
     if (!d.open) d.showModal();
   };
   if (!d.open) d.showModal();
-  document.title = "Link expired – Mobile Runner Studio";
-  announce(LINK_EXPIRED);
+  document.title = tr("Link expired – Mobile Runner Studio");
+  announce(tr(LINK_EXPIRED));
 }
 async function call(name, args) {
   const res = await authFetch("/call", {
