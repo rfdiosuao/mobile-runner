@@ -81,6 +81,9 @@
   --dur-2: 140ms;
   --dur-3: 180ms;
 }
+:root:lang(zh-CN) {
+  --font: "Geist", "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+}
 :root[data-theme="light"] {
   color-scheme: light;
 }

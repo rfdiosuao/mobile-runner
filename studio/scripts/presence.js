@@ -124,17 +124,17 @@ function renderAgentStatus() {
   if (agents.length && !agentsSaid) announce(actorName(agents[0].actor) + " connected.");
   agentsSaid = agents.length;
   if (!agents.length) {
-    $("mcpRowLabel").textContent = "Connect an AI agent";
-    label.textContent = "Ready to connect";
+    $("mcpRowLabel").textContent = tr("Connect an AI agent");
+    label.textContent = tr("Ready to connect");
     label.className = "badge neutral";
     label.dataset.agentStatus = "ready";
-    $("copyMcp").title = "Connect Claude Code, Codex, Cursor or another MCP client";
+    $("copyMcp").title = tr("Connect Claude Code, Codex, Cursor or another MCP client");
     return;
   }
   const first = agents[0];
   const recent = busy || serverNow() - first.seen < AGENT_RECENT_MS;
   const more = agents.length > 1 ? " +" + (agents.length - 1) : "";
-  $("mcpRowLabel").textContent = "AI agent";
+  $("mcpRowLabel").textContent = tr("AI agent");
   label.textContent = recent
     ? "Connected · " + actorName(first.actor) + more
     : actorName(first.actor) + more + " · active " + agoText(serverNow() - first.seen);

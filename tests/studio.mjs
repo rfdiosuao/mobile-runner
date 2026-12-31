@@ -5451,3 +5451,24 @@ test("Performance is in each device's menu and palette, allowed during a test, a
   ui.onShortcut(press("p", { target: title }));
   assert.equal($("perfDialog").open, false);
 });
+
+test("Studio language falls back to English, persists and leaves device names alone", async () => {
+  const p = { stored: { language: "unsupported", names: { "avd:Pixel_9": "Setup" } }, patch: true };
+  const ui = await studio(0, () => Response.json({}), {}, oneAndroid(), p);
+  const $ = ui.document.getElementById;
+  assert.equal($("language").value, "en");
+  $("language").value = "zh-CN";
+  $("language").onchange();
+  await ui.tick(400);
+  assert.deepEqual(ui.prefsPatches[0].body, { language: "zh-CN" });
+  assert.equal(ui.document.documentElement.lang, "zh-CN");
+  assert.equal($("count").textContent, "1 台运行中");
+  assert.equal(ui.cards.get("pixel-1").el[".card-name"].textContent, "Setup");
+  const next = await studio(0, () => Response.json({}), {}, [], { stored: { language: "zh-CN" } });
+  const picker = next.document.getElementById("language");
+  assert.equal(picker.value, "zh-CN");
+  assert.equal(next.document.getElementById("emptyTitle").textContent, "配置第一台设备");
+  picker.value = "en";
+  picker.onchange();
+  assert.equal(next.document.getElementById("emptyTitle").textContent, "Set up your first device");
+});

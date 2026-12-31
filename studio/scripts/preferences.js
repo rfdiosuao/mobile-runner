@@ -96,6 +96,7 @@ function cleanPrefs(raw) {
       const name = typeof names[key] === "string" ? sanitizeName(names[key]) : "";
       if (name && NAME_KEY.test(key)) out.names[key] = name;
     }
+  if (!Object.hasOwn(studioLocales, out.language)) delete out.language;
   if (!THEMES.includes(out.theme)) delete out.theme;
   if (!LAYOUTS.includes(out.layout)) delete out.layout;
   if (![SELECTED_FIRST_REFRESH, -1, 0, 1000, 500, 250].includes(out.fps)) delete out.fps;
@@ -243,6 +244,7 @@ function adoptPrefs(stored) {
   // Another Studio process of an earlier version may have saved steps.
   dropOldSteps(stored);
   prefs.data = keepLocal(cleanPrefs(stored), prefs.dirty);
+  applyLanguage(prefs.data.language);
   applyTheme(prefs.data.theme);
   applyDensity();
   $("lowRam").checked = prefs.data.lowRam === true;
@@ -321,6 +323,7 @@ function storeLastApp(key, app) {
   for (const old of keys.slice(0, Math.max(0, keys.length - LAST_APP_MAX))) setPrefEntry("lastApp", old, null);
 }
 function applyPrefs() {
+  applyLanguage(prefs.data.language);
   applyTheme(prefs.data.theme);
   applyDensity();
   $("lowRam").checked = prefs.data.lowRam === true;

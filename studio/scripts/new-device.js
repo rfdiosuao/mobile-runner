@@ -171,7 +171,7 @@ function moreWays(rows) {
     moreWaysOpen = more.open;
   };
   const summary = document.createElement("summary");
-  summary.textContent = "More ways to start";
+  summary.textContent = tr("More ways to start");
   summary.dataset.key = "more-ways";
   more.append(summary, pickList(rows));
   return more;
@@ -188,7 +188,7 @@ function itemRow(item) {
     icon: item.ios ? "apple" : "android",
     title: item.name,
     sub: itemSub(item),
-    action: item.action,
+    action: tr(item.action),
     // R2-01: an agent already starting this device: no second Start.
     pending: starting.has(item.startKey) || !!item.foreign,
     pendingText: item.foreign ? foreignState(item.foreign) + (foreignWho(item.foreign) ? " · " + foreignWho(item.foreign) : "") : "",
@@ -201,9 +201,9 @@ function itemRow(item) {
 function methodRow(backend, sub, ready = true, setupRow) {
   return pickRow({
     icon: ready ? BACKEND_ICON[backend] : "wrench",
-    title: BACKEND_COPY[backend][0],
-    sub,
-    action: ready ? "" : "Set up",
+    title: tr(BACKEND_COPY[backend][0]),
+    sub: tr(sub),
+    action: ready ? "" : tr("Set up"),
     run: () => (ready ? openAddModal(backend) : openSetup(setupRow)),
     tone: ready ? "method" : "method needs-setup",
   });
@@ -218,18 +218,18 @@ function renderNewPane() {
   const winOrLinux = discovered.os === "windows" || discovered.os === "linux";
   if (kind === "android") {
     const ready = [...saved.filter((i) => !i.ios), ...adb];
-    if (ready.length) out.push(paneLabel("Ready to start"), pickList(ready.map(itemRow)));
+    if (ready.length) out.push(paneLabel(tr("Ready to start")), pickList(ready.map(itemRow)));
     else if (scanned)
-      out.push(emptyInline("No Android emulators yet", discovered.androidReady
-        ? "Create one in two steps: pick a phone model and an Android version."
-        : "The Android SDK was not found on this computer. Setup shows the one command to install it."));
-    else out.push(paneLabel("Checking this computer…"));
+      out.push(emptyInline(tr("No Android emulators yet"), discovered.androidReady
+        ? tr("Create one in two steps: pick a phone model and an Android version.")
+        : tr("The Android SDK was not found on this computer. Setup shows the one command to install it.")));
+    else out.push(paneLabel(tr("Checking this computer…")));
     const sdk = !scanned || discovered.androidReady;
     out.push(pickList([pickRow({
       icon: sdk ? "plus" : "wrench",
-      title: "Create a virtual device",
-      sub: sdk ? "Android emulator · pick a phone model and Android version" : "Needs the Android SDK first",
-      action: sdk ? "" : "Set up",
+      title: tr("Create a virtual device"),
+      sub: sdk ? tr("Android emulator · pick a phone model and Android version") : tr("Needs the Android SDK first"),
+      action: sdk ? "" : tr("Set up"),
       tone: ready.length ? "create" : "create emphasis",
       run: () => (sdk ? openCreateDialog("android") : openSetup("rowAndroid")),
     })]));
@@ -239,26 +239,26 @@ function renderNewPane() {
     ]));
   } else if (kind === "iphone") {
     const ready = saved.filter((i) => i.ios);
-    if (ready.length) out.push(paneLabel("Ready to start"), pickList(ready.map(itemRow)));
+    if (ready.length) out.push(paneLabel(tr("Ready to start")), pickList(ready.map(itemRow)));
     else if (scanned)
-      out.push(emptyInline("No iPhone is ready on this computer",
-        "Set up an iPhone VM, a simulator or Appium. Setup checks only when you ask.", "Open Setup", () => openSetup("rowIphone")));
-    else out.push(paneLabel("Checking this computer…"));
+      out.push(emptyInline(tr("No iPhone is ready on this computer"),
+        tr("Set up an iPhone VM, a simulator or Appium. Setup checks only when you ask."), tr("Open Setup"), () => openSetup("rowIphone")));
+    else out.push(paneLabel(tr("Checking this computer…")));
     const canCopy = discovered.vphone && discovered.vms.length > 0;
     if (canCopy || !scanned)
       out.push(pickList([pickRow({
         icon: "plus",
-        title: "Create a virtual device",
-        sub: "Copy an iPhone VM with its own screen size · vphone",
+        title: tr("Create a virtual device"),
+        sub: tr("Copy an iPhone VM with its own screen size · vphone"),
         tone: "create",
         run: () => openCreateDialog("iphone"),
       })]));
     else if (discovered.localIos !== "simulator")
       out.push(pickList([pickRow({
         icon: "wrench",
-        title: "Create a virtual device",
-        sub: "Needs a prepared iPhone VM first · vphone",
-        action: "Set up",
+        title: tr("Create a virtual device"),
+        sub: tr("Needs a prepared iPhone VM first · vphone"),
+        action: tr("Set up"),
         tone: "create",
         run: () => openSetup("rowIphone"),
       })]));
@@ -273,14 +273,14 @@ function renderNewPane() {
     rows.push(methodRow("connect_ios", "Local or remote server · Appium XCUITest"));
     out.push(moreWays(rows));
   } else {
-    if (adb.length) out.push(paneLabel("Detected over ADB"), pickList(adb.map(itemRow)));
-    out.push(paneLabel("Connect to a running device"), pickList([
+    if (adb.length) out.push(paneLabel(tr("Detected over ADB")), pickList(adb.map(itemRow)));
+    out.push(paneLabel(tr("Connect to a running device")), pickList([
       methodRow("attach_android", "USB debugging on, this computer authorized · ADB"),
       methodRow("connect_ios", "Local or remote server · Appium XCUITest"),
       methodRow("attach_vphone", "A VM you started yourself · vphone QMP"),
     ]));
     if (scanned && !adb.length)
-      out.push(emptyInline("No phone detected over USB", "Enable USB debugging on the phone, connect it, and authorize this computer. Then it appears here."));
+      out.push(emptyInline(tr("No phone detected over USB"), tr("Enable USB debugging on the phone, connect it, and authorize this computer. Then it appears here.")));
   }
   list.replaceChildren(...out);
   if (focusKey)

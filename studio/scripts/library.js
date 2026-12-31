@@ -271,8 +271,8 @@ function catalogRow(item, duplicate) {
     go.type = "button";
     go.className = "row-start";
     go.innerHTML = ICONS.play + "<span></span>";
-    go.querySelector("span").textContent = item.action;
-    go.title = item.action + " · " + item.name;
+    go.querySelector("span").textContent = tr(item.action);
+    go.title = tr(item.action) + " · " + item.name;
     go.setAttribute("aria-label", go.title);
     go.disabled = pending;
     go.onclick = (e) => {
@@ -356,17 +356,17 @@ function renderCatalog() {
       .toLowerCase()
       .includes(query);
   const running = [...groups.running, ...groups.saved.filter(moving), ...groups.adb.filter(moving)];
-  addGroup(catalog, "running", "Running", running.filter(matches));
-  addGroup(catalog, "saved", "Ready to start", groups.saved.filter(waiting).filter(matches));
-  addGroup(catalog, "adb", "Connected devices", groups.adb.filter(waiting).filter(matches));
+  addGroup(catalog, "running", tr("Running"), running.filter(matches));
+  addGroup(catalog, "saved", tr("Ready to start"), groups.saved.filter(waiting).filter(matches));
+  addGroup(catalog, "adb", tr("Connected devices"), groups.adb.filter(waiting).filter(matches));
   if (!catalog.children.length) {
     const note = document.createElement("p");
     note.className = "catalog-note";
     note.textContent = query
-      ? "No matching devices"
+      ? tr("No matching devices")
       : scanFailed
-        ? "Couldn't list devices"
-        : scanned ? "No devices yet" : "Looking for devices…";
+        ? tr("Couldn't list devices")
+        : scanned ? tr("No devices yet") : tr("Looking for devices…");
     catalog.append(note);
   }
   renderEmpty();
@@ -394,8 +394,8 @@ function renderEmpty() {
   const firstRun = scanned && !scanFailed && !lastCatalog.saved.length && !lastCatalog.adb.length;
   const sdk = !!discovered.androidReady;
   $("emptyTitle").textContent = scanFailed
-    ? "Couldn't check this computer"
-    : !scanned ? "Start a device" : firstRun ? "Set up your first device" : "Start a device";
+    ? tr("Couldn't check this computer")
+    : !scanned ? tr("Start a device") : firstRun ? tr("Set up your first device") : tr("Start a device");
   $("emptyLead").textContent = scanFailed
     ? scanRunner
       ? "Mobile Runner is running, but listing devices failed" +
@@ -403,12 +403,12 @@ function renderEmpty() {
         ". Check the Android tools in Setup, then try again."
       : "Mobile Runner could not list devices. Make sure it is still running, then try again."
     : !scanned
-      ? "Checking this computer…"
+      ? tr("Checking this computer…")
       : firstRun
         ? sdk
-          ? "Create an emulator or simulator, or connect a phone over USB."
-          : "Nothing to start yet. Setup shows what this computer can run and the one command for each engine."
-        : "Its live screen appears here. Tests and connected agents use the same devices.";
+          ? tr("Create an emulator or simulator, or connect a phone over USB.")
+          : tr("Nothing to start yet. Setup shows what this computer can run and the one command for each engine.")
+        : tr("Its live screen appears here. Tests and connected agents use the same devices.");
   $("emptyRetry").hidden = !scanFailed;
   $("emptySetup").hidden = !(scanFailed || firstRun);
   // One primary action: Try again when the scan failed, Open Setup on a first run.
@@ -434,12 +434,12 @@ function renderEmpty() {
   if (firstRun) {
     if (!sdk)
       quick.append(pickRow({
-        icon: "android", title: "Set up Android", sub: "Install the Android SDK with one command",
-        action: "Set up", run: () => openSetup("rowAndroid"),
+        icon: "android", title: tr("Set up Android"), sub: tr("Install the Android SDK with one command"),
+        action: tr("Set up"), run: () => openSetup("rowAndroid"),
       }));
     if (!discovered.x86sim) quick.append(pickRow({
-      icon: "apple", title: "Set up an iPhone", sub: "iPhone VM, simulator or Appium · see what fits this computer",
-      action: "Set up", run: () => openSetup("rowIphone"),
+      icon: "apple", title: tr("Set up an iPhone"), sub: tr("iPhone VM, simulator or Appium · see what fits this computer"),
+      action: tr("Set up"), run: () => openSetup("rowIphone"),
     }));
   }
   for (const item of saved)
@@ -447,15 +447,15 @@ function renderEmpty() {
       icon: item.ios ? "apple" : "android",
       title: item.name,
       sub: itemSub(item),
-      action: "Start",
+      action: tr("Start"),
       pending: starting.has(item.startKey),
       run: () => item.run(),
     }));
   if (discovered.x86sim && !simulator) quick.append(homeX86);
   if (pair)
     quick.append(pickRow({
-      icon: "phone", title: "Android and iPhone together", sub: "Start one of each, side by side",
-      action: "Choose", pending: $("pairBtn").disabled, run: () => openPair(),
+      icon: "phone", title: tr("Android and iPhone together"), sub: tr("Start one of each, side by side"),
+      action: tr("Choose"), pending: $("pairBtn").disabled, run: () => openPair(),
     }));
   $("emptyQuickLabel").hidden = !saved.length;
 }
@@ -472,13 +472,13 @@ function renderSetupBadge() {
   const badge = $("setupBadge");
   if (scanFailed || !scanned) {
     badge.className = scanFailed ? "badge err" : "badge neutral";
-    badge.textContent = scanFailed ? "Can't scan" : "Checking…";
+    badge.textContent = scanFailed ? tr("Can't scan") : tr("Checking…");
     return;
   }
   const { missing, failed } = setupToFix();
   const fix = missing + failed;
   badge.className = !fix ? "badge ok" : failed ? "badge warn" : "badge neutral";
-  badge.textContent = fix ? fix + " to fix" : "Ready";
+  badge.textContent = fix ? tr("{n} to fix", fix) : tr("Ready");
 }
 // Selection is visual only: it never changes the layout outside Focus.
 function markRows() {

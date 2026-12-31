@@ -11,7 +11,7 @@ function setEngine(name, state, sub, cmd) {
   const [label, cls] = SETUP_STATES[state];
   $("row" + name).dataset.state = state;
   $("st" + name).className = cls;
-  $("st" + name).textContent = label;
+  $("st" + name).textContent = tr(label);
   $("sub" + name).textContent = sub;
   if (cmd !== undefined) $("cmd" + name).hidden = !cmd;
 }
@@ -21,42 +21,42 @@ function renderSetup() {
   const mac = d.os === "macos" || d.localIos === "simulator";
   const winOrLinux = d.os === "windows" || d.os === "linux";
   const count = (n, one, many) => n + " " + (n === 1 ? one : many);
-  $("setupIphoneTitle").textContent = mac ? "iPhone Simulator" : "iPhone VM";
+  $("setupIphoneTitle").textContent = mac ? tr("iPhone Simulator") : tr("iPhone VM");
   $("techIphone").textContent = mac ? "Xcode" : "vphone";
-  $("setupIphone").textContent = mac ? "How to set up" : "Open guide";
+  $("setupIphone").textContent = mac ? tr("How to set up") : tr("Open guide");
   $("techX86sim").textContent = d.os === "windows" ? "x86Sim · WSL 2" : "x86Sim";
   $("isimGuideHint").textContent = isimHint;
   if (!scanned || scanFailed) {
-    const sub = scanFailed ? "Couldn't check this computer. Try Rescan." : "Checking this computer…";
+    const sub = scanFailed ? tr("Couldn't check this computer. Try Rescan.") : tr("Checking this computer…");
     for (const n of ["Android", "Adb", "Iphone", "X86sim", "Isim", "Appium"]) setEngine(n, "unchecked", sub);
     return;
   }
   $("rowX86sim").hidden = $("rowIsim").hidden = !winOrLinux;
-  if (d.avdError) setEngine("Android", "attention", "Android SDK not found. Install it with one command, then rescan.", true);
+  if (d.avdError) setEngine("Android", "attention", tr("Android SDK not found. Install it with one command, then rescan."), true);
   else if (d.avds.length) setEngine("Android", "ready", count(d.avds.length, "emulator", "emulators") + " on this computer", false);
-  else setEngine("Android", "attention", "No emulators yet. Create one in two steps.", false);
+  else setEngine("Android", "attention", tr("No emulators yet. Create one in two steps."), false);
   $("setupCreateAndroid").hidden = !!d.avdError;
-  if (d.adbError) setEngine("Adb", "attention", "ADB not found. It is part of the Android SDK.", true);
+  if (d.adbError) setEngine("Adb", "attention", tr("ADB not found. It is part of the Android SDK."), true);
   else setEngine("Adb", "ready", d.adb.length
     ? count(d.adb.length, "device", "devices") + " connected"
-    : "No phone connected. Enable USB debugging and authorize this computer.", false);
+    : tr("No phone connected. Enable USB debugging and authorize this computer."), false);
   if (mac) {
     if (d.simulators.length) setEngine("Iphone", "ready", count(d.simulators.length, "simulator", "simulators") + " in Xcode", false);
-    else setEngine("Iphone", "attention", "No iOS simulator found. Install a runtime in Xcode, then rescan.", true);
+    else setEngine("Iphone", "attention", tr("No iOS simulator found. Install a runtime in Xcode, then rescan."), true);
   } else if (d.vphone && d.vms.length) setEngine("Iphone", "ready", count(d.vms.length, "VM", "VMs") + " found", false);
-  else if (d.vphone) setEngine("Iphone", "attention", "Launcher installed. No VM found yet.", false);
-  else if (winOrLinux) setEngine("Iphone", "attention", "The vphone launcher is not installed.", true);
-  else setEngine("Iphone", "unavailable", "Not available on this computer.", false);
-  if (d.x86sim) setEngine("X86sim", "ready", d.x86simPhone ? "Saved device: " + d.x86simPhone : "Configured. Choose a model or start a saved device.");
-  else setEngine("X86sim", "unavailable", "Not set up. Optional, for iOS Simulator builds.");
-  $("setupX86sim").textContent = d.x86sim ? "Start" : "How to set up";
+  else if (d.vphone) setEngine("Iphone", "attention", tr("Launcher installed. No VM found yet."), false);
+  else if (winOrLinux) setEngine("Iphone", "attention", tr("The vphone launcher is not installed."), true);
+  else setEngine("Iphone", "unavailable", tr("Not available on this computer."), false);
+  if (d.x86sim) setEngine("X86sim", "ready", d.x86simPhone ? "Saved device: " + d.x86simPhone : tr("Configured. Choose a model or start a saved device."));
+  else setEngine("X86sim", "unavailable", tr("Not set up. Optional, for iOS Simulator builds."));
+  $("setupX86sim").textContent = d.x86sim ? tr("Start") : tr("How to set up");
   $("x86simCheck").hidden = !d.x86sim;
   $("x86simMore").hidden = !d.x86sim;
-  if (d.isim) setEngine("Isim", "ready", "Configured. Tests source compatibility only.");
-  else setEngine("Isim", "unavailable", "Not set up. Optional.");
-  $("setupIsim").textContent = d.isim ? "Start" : "How to set up";
-  if (d.appium) setEngine("Appium", "ready", "Configured");
-  else setEngine("Appium", "unchecked", "Optional. Connect to a local or remote Appium server.");
+  if (d.isim) setEngine("Isim", "ready", tr("Configured. Tests source compatibility only."));
+  else setEngine("Isim", "unavailable", tr("Not set up. Optional."));
+  $("setupIsim").textContent = d.isim ? tr("Start") : tr("How to set up");
+  if (d.appium) setEngine("Appium", "ready", tr("Configured"));
+  else setEngine("Appium", "unchecked", tr("Optional. Connect to a local or remote Appium server."));
   // A check run by hand that found a problem outranks the scan.
   if (checkResults.get("vphone") === false && !mac && $("rowIphone").dataset.state === "ready")
     setEngine("Iphone", "attention", "The last file check found a problem. Open the guide to fix it.", false);

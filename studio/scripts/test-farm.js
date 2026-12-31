@@ -16,8 +16,8 @@ function refreshFarmEntry() {
   const available = canFarm();
   $("emptyFarm").hidden = !available;
   $("matrixBtn").disabled = !cards.size && !available && !matrixBusy;
-  $("matrixBtn").title = cards.size ? "Run a test across devices"
-    : available ? "Run a test on a device group" : "Start a device to run a test";
+  $("matrixBtn").title = cards.size ? tr("Run a test across devices")
+    : available ? tr("Run a test on a device group") : tr("Start a device to run a test");
 }
 
 function farmSelect(id, items, selected) {

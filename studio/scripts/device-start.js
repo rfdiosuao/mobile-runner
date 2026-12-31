@@ -272,9 +272,9 @@ function renderCount() {
   const starts = [...[...pendingTiles.values()].filter((t) => t.state !== "failed").map((t) => t.target),
     ...foreignList.filter((f) => !f.busy).map((f) => f.target)];
   const waiting = starts.filter((t) => bootQueue(t)).length;
-  const parts = [cards.size ? cards.size + " running" : "None running"];
-  if (starts.length - waiting) parts.push(starts.length - waiting + " starting");
-  if (waiting) parts.push(waiting + " waiting");
+  const parts = [cards.size ? tr("{n} running", cards.size) : tr("None running")];
+  if (starts.length - waiting) parts.push(tr("{n} starting", starts.length - waiting));
+  if (waiting) parts.push(tr("{n} waiting", waiting));
   $("count").textContent = parts.join(" · ");
   // R2-13: with nothing running and the device list unreadable, a count would guess.
   $("count").hidden = scanFailed && !cards.size && !starts.length;

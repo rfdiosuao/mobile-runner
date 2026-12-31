@@ -30,7 +30,7 @@ function hostHeadroom(data) {
     memory,
     low: memory && free < HOST_LOW_MIB,
     commitLimited: commit !== null && avail !== null && commit < avail,
-    text: !memory ? "" : total ? gibText(free) + " of " + gibText(total) + " GiB free" : gibText(free) + " GiB free",
+    text: !memory ? "" : total ? tr("{n} of {total} GiB free", gibText(free), gibText(total)) : tr("{n} GiB free", gibText(free)),
     freeShare: memory && total ? Math.max(0, Math.min(1, free / total)) : 0,
     queued,
     running,

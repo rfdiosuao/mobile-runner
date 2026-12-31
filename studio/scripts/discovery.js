@@ -104,9 +104,13 @@ function setLibrary(open) {
   libraryOpen = open;
   $("app").classList.toggle("collapsed", !open);
   $("toggleSidebar").setAttribute("aria-expanded", String(open));
-  $("toggleSidebar").setAttribute("aria-label", open ? "Hide sidebar" : "Show sidebar");
-  $("toggleSidebar").title = open ? "Hide sidebar" : "Show sidebar";
+  updateSidebarLabel();
   syncModality();
+}
+function updateSidebarLabel() {
+  const label = libraryOpen ? tr("Hide sidebar") : tr("Show sidebar");
+  $("toggleSidebar").setAttribute("aria-label", label);
+  $("toggleSidebar").title = label;
 }
 // What is under the drawer or a phone sheet takes no focus or input.
 function syncModality() {
